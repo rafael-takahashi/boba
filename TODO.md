@@ -16,8 +16,8 @@ Grouped by the spec's milestones. Each task is sized for roughly an evening of w
 - [X] **Root model with `ViewID` enum + placeholder children.** `tui/app/app.go`: enum (Dashboard, Foods), root `Model` holding current ViewID and child models. Update delegates to active child; View renders the active child's string. Children are placeholders. Verify switching with hardcoded keys.
 - [X] **Modal/overlay pattern in root model.** `modal` field on root (nil unless overlay active). Messages route to modal first; dismiss on `dismissModalMsg`. Render: dim active view's body and overlay modal centered via `lipgloss.Place`. Needed for Quick-Add.
 - [X] **Root status bar (mode chip, DB path, version).** Per design: bottom bar on every screen. Mode chip (NORMAL/INSERT/FOODS) driven by each view's `Mode()` method. Composed by root after child `View()` output.
-- [ ] **SQLite connection + embedded migrations.** `db/db.go`: open SQLite via `modernc.org/sqlite`, run embedded migrations (`//go:embed`) on startup. `db.Store` wraps `*sql.DB`, injected into views.
-- [ ] **Config loading.** `config/config.go`: read `$XDG_CONFIG_HOME/boba/config.toml` (fallback `~/.config/boba/config.toml`). Parse `[database].path` and `[targets]` (calories/protein/carbs/fat). Create defaults if missing.
+- [X] **SQLite connection + embedded migrations.** `db/db.go`: open SQLite via `modernc.org/sqlite`, run embedded migrations (`//go:embed`) on startup. `db.Store` wraps `*sql.DB`, injected into views.
+- [X] **Config loading.** `config/config.go`: read `~/.config/boba/config.toml` (fixed path). Flat schema — just the four target fields (calories/protein/carbs/fat) in grams. Create defaults if missing. Hand-rolled `key = int` parser, no TOML lib dependency.
 
 ## M2 — Foods CRUD
 
@@ -44,6 +44,7 @@ Grouped by the spec's milestones. Each task is sized for roughly an evening of w
 - [ ] **Help (?) overlay.** Global overlay listing keybindings for the current view. Press `?` from any non-modal view; any key dismisses. Same modal pattern as Quick-Add. Each view exposes `Keybindings()`.
 - [ ] **Date navigation (`t`).** Dashboard tracks "viewed date" (default today). `t` opens picker overlay or inline input. h/l (or ←/→) shift by one day. Reloads entries; header date updates.
 - [ ] **Error status line.** `errMsg` type. Root catches and stores last error on Model. Status bar renders a red error line above itself when present. Any keypress dismisses. Used by DB `tea.Cmd`s for non-blocking surface.
+- [ ] **In-app config editing.** Settings view (`,` or `:` keybind) with Bubbles `textinput` per target field, prefilled from current `Config`. On save: call `config.Save()` and refresh in-memory targets. Avoids hand-editing `~/.config/boba/config.toml`.
 - [ ] **Get missing design screens from Claude Design.** Current bundle only has 3 screens. Request: Quick-Add step 2 (grams), Help overlay, Add/Edit food form, Date picker, Error state.
 
 ## M6 — Open Food Facts (nice-to-have)

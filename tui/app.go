@@ -3,6 +3,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 	lg "charm.land/lipgloss/v2"
+	"github.com/rafael-takahashi/boba/config"
 	"github.com/rafael-takahashi/boba/db"
 	"github.com/rafael-takahashi/boba/tui/views/dashboard"
 	"github.com/rafael-takahashi/boba/tui/views/foods"
@@ -24,9 +25,10 @@ type App struct {
 	store         *db.Store
 	dbPath        string
 	version       string
+	targets       config.Targets
 }
 
-func NewApp(store *db.Store, dbPath, version string) App {
+func NewApp(store *db.Store, dbPath, version string, targets config.Targets) App {
 	return App{
 		current:   ViewDashboard,
 		dashboard: dashboard.New(),
@@ -34,6 +36,7 @@ func NewApp(store *db.Store, dbPath, version string) App {
 		store:     store,
 		dbPath:    dbPath,
 		version:   version,
+		targets:   targets,
 	}
 }
 

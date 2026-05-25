@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/rafael-takahashi/boba/config"
 	"github.com/rafael-takahashi/boba/db"
 	"github.com/rafael-takahashi/boba/tui"
 )
@@ -16,6 +17,12 @@ func main() {
 	dbPath := filepath.Join(home, ".local/share/boba/boba.db")
 	os.MkdirAll(filepath.Dir(dbPath), 0o755)
 
+	cfg, err := config.Load()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "boba:", err)
+		os.Exit(1)
+	}
+
 	store, err := db.Open(dbPath)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "boba:", err)
@@ -23,7 +30,7 @@ func main() {
 	}
 	defer store.Close()
 
-	if _, err := tea.NewProgram(tui.NewApp(store, dbPath, version)).Run(); err != nil {
+	if _, err := tea.NewProgram(tui.NewApp(store, dbPath, version, cfg.Targets())).Run(); err != nil {
 		fmt.Fprintln(os.Stderr, "boba:", err)
 		os.Exit(1)
 	}

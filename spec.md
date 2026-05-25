@@ -47,13 +47,12 @@ Graphical calorie trackers (web/mobile) are slow. Every entry requires navigatio
 
 ### Numeric storage convention
 
-All macro and quantity values are stored as **integer tenths** (fixed-point) to avoid floating-point error in computed totals. Multiply by 10 on input, divide by 10 (or format with one decimal) on display.
+All macros and calories values are stored as **integer tenths** (fixed-point) to avoid floating-point error in computed totals. Multiply by 10 on input, divide by 10 (or format with one decimal) on display.
 
 | Logical value          | Stored as          | Unit              |
 |------------------------|--------------------|-------------------|
 | 8.5 g protein / 100g   | `protein = 85`     | tenths of a gram  |
 | 296 kcal / 100g        | `calories = 2960`  | tenths of a kcal  |
-| 200.0 g entry          | `grams = 2000`     | tenths of a gram  |
 
 ### `foods` table
 
@@ -113,7 +112,7 @@ boba/
 ├── api/
 │   └── openfoodfacts.go  # Optional external food lookup
 └── config/
-    └── config.go         # XDG config dir, db path, daily targets
+    └── config.go         # Daily macro targets (fixed config path)
 ```
 
 ---
@@ -216,18 +215,16 @@ Tab moves between fields. Validation: all numeric fields must be ≥ 0.
 
 ## Configuration
 
-Stored at `$XDG_CONFIG_HOME/boba/config.toml` (falls back to `~/.config/boba/config.toml`):
+Stored at `~/.config/boba/config.toml`. The database lives at a fixed path (`~/.local/share/boba/boba.db`) and is not configurable.
 
 ```toml
-[database]
-path = "~/.local/share/boba/boba.db"
-
-[targets]
 calories = 2000
 protein  = 150
 carbs    = 250
 fat      = 65
 ```
+
+Targets are in **grams** (whole units, human-readable). Internally they're multiplied by 10 to match the tenths-storage convention; the conversion is transparent to the user.
 
 Targets are purely cosmetic — they drive the progress bars. No hard limits or warnings.
 

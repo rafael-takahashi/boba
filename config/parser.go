@@ -1,0 +1,45 @@
+package config
+
+import (
+	"bufio"
+	"fmt"
+	"io"
+	"strconv"
+	"strings"
+)
+
+func parse(r io.Reader) (Config, error) {
+	cfg := Defaults()
+	s := bufio.NewScanner(r)
+	for s.Scan() {
+		line := strings.TrimSpace(s.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		key, val, ok := strings.Cut(line, "=")
+		if !ok {
+			return Config{}, fmt.Errorf("bad line: %q", line)
+		}
+		key = strings.TrimSpace(key)
+		n, err := strconv.Atoi(strings.TrimSpace(val))
+		if err != nil {
+			return Config{}, fmt.Errorf("bad value for %s: %w", key, err)
+		}
+		switch key {
+		case "calories":
+			cfg.Calories = n
+		case "protein":
+			cfg.Protein = n
+		case "carbs":
+			cfg.Carbs = n
+		case "fat":
+			cfg.Fat = n
+		default:
+			return Config{}, fmt.Errorf("unknown key: %q", key)
+		}
+	}
+	if err := s.Err(); err != nil {
+		return Config{}, fmt.Errorf("reading config: %w", err)
+	}
+	return cfg, nil
+}
