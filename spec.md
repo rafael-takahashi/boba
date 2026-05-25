@@ -45,16 +45,26 @@ Graphical calorie trackers (web/mobile) are slow. Every entry requires navigatio
 
 ## Data Model
 
+### Numeric storage convention
+
+All macro and quantity values are stored as **integer tenths** (fixed-point) to avoid floating-point error in computed totals. Multiply by 10 on input, divide by 10 (or format with one decimal) on display.
+
+| Logical value          | Stored as          | Unit              |
+|------------------------|--------------------|-------------------|
+| 8.5 g protein / 100g   | `protein = 85`     | tenths of a gram  |
+| 296 kcal / 100g        | `calories = 2960`  | tenths of a kcal  |
+| 200.0 g entry          | `grams = 2000`     | tenths of a gram  |
+
 ### `foods` table
 
 ```sql
 CREATE TABLE foods (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    name        TEXT NOT NULL UNIQUE,
-    calories    REAL NOT NULL,  -- per 100g
-    protein     REAL NOT NULL,
-    carbs       REAL NOT NULL,
-    fat         REAL NOT NULL,
+    name        TEXT    NOT NULL UNIQUE,
+    calories    INTEGER NOT NULL,  -- tenths of a kcal, per 100g
+    protein     INTEGER NOT NULL,  -- tenths of a gram, per 100g
+    carbs       INTEGER NOT NULL,  -- tenths of a gram, per 100g
+    fat         INTEGER NOT NULL,  -- tenths of a gram, per 100g
     created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 ```
@@ -65,13 +75,16 @@ CREATE TABLE foods (
 CREATE TABLE entries (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     food_id     INTEGER NOT NULL REFERENCES foods(id),
-    grams       REAL NOT NULL,
-    logged_at   DATE NOT NULL DEFAULT (date('now')),
+    grams       INTEGER NOT NULL,  -- tenths of a gram
+    logged_at   DATE    NOT NULL DEFAULT (date('now')),
     created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE INDEX entries_logged_at_idx ON entries(logged_at);
+CREATE INDEX entries_food_id_idx   ON entries(food_id);
 ```
 
-Macros for an entry are always computed: `(food.macro / 100) * entry.grams`. No stored duplication.
+Macros for an entry are always computed, never stored: `(food.macro * entry.grams) / 1000` → result in tenths of a gram (or tenths of a kcal for calories). Pure integer math, no rounding error.
 
 ---
 
