@@ -9,8 +9,8 @@ type Config struct {
 	Fat      int
 }
 
-func Defaults() Config {
-	return Config{Calories: 2000, Protein: 150, Carbs: 250, Fat: 65}
+func defaultConfig() Config {
+	return Config{Calories: 2200, Protein: 120, Carbs: 270, Fat: 70}
 }
 
 type Targets struct {

@@ -9,8 +9,10 @@ import (
 )
 
 func parse(r io.Reader) (Config, error) {
-	cfg := Defaults()
+	var cfg Config
+	seen := map[string]bool{}
 	s := bufio.NewScanner(r)
+
 	for s.Scan() {
 		line := strings.TrimSpace(s.Text())
 		if line == "" || strings.HasPrefix(line, "#") {
@@ -37,9 +39,17 @@ func parse(r io.Reader) (Config, error) {
 		default:
 			return Config{}, fmt.Errorf("unknown key: %q", key)
 		}
+		seen[key] = true
 	}
 	if err := s.Err(); err != nil {
 		return Config{}, fmt.Errorf("reading config: %w", err)
 	}
+
+	for _, k := range []string{"calories", "protein", "carbs", "fat"} {
+		if !seen[k] {
+			return Config{}, fmt.Errorf("missing key: %s", k)
+		}
+	}
+
 	return cfg, nil
 }

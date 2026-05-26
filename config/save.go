@@ -6,7 +6,11 @@ import (
 	"path/filepath"
 )
 
-func Save(p string, cfg Config) error {
+func Save(cfg Config) error {
+	p, err := path()
+	if err != nil {
+		return err
+	}
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		return err
 	}

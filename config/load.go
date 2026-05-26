@@ -24,11 +24,7 @@ func Load() (Config, error) {
 
 	f, err := os.Open(p)
 	if errors.Is(err, fs.ErrNotExist) {
-		cfg := Defaults()
-		if werr := Save(p, cfg); werr != nil {
-			return cfg, fmt.Errorf("writing default config: %w", werr)
-		}
-		return cfg, nil
+		return reset()
 	}
 	if err != nil {
 		return Config{}, fmt.Errorf("opening %s: %w", p, err)
@@ -38,6 +34,14 @@ func Load() (Config, error) {
 	cfg, err := parse(f)
 	if err != nil {
 		return Config{}, fmt.Errorf("parsing %s: %w", p, err)
+	}
+	return cfg, nil
+}
+
+func reset() (Config, error) {
+	cfg := defaultConfig()
+	if err := Save(cfg); err != nil {
+		return cfg, fmt.Errorf("writing default config: %w", err)
 	}
 	return cfg, nil
 }
