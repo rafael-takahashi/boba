@@ -22,7 +22,7 @@ Grouped by the spec's milestones. Each task is sized for roughly an evening of w
 ## M2 — Foods CRUD
 
 - [X] **sqlc setup and foods queries.** Install sqlc, write `sqlc.yaml`, `db/query/foods.sql` with list/search/get/insert/update/delete. Generate `db/sqlc/`. Verify with a one-off `go run` that inserts a row.
-- [ ] **Foods view: table + DB-backed + search filter.** `tui/views/foods/foods.go` using Bubbles `table`. List loaded via `tea.Cmd` (`foodsLoadedMsg`). `/` enters search mode, typing filters, esc exits. Selected row updates preview pane below (per design).
+- [X] **Foods view: table + DB-backed + search filter.** `tui/views/foods/foods.go` using Bubbles `table`. List loaded via `tea.Cmd` (`foodsLoadedMsg`). `/` enters search mode, typing filters, esc exits.
 - [ ] **Add/Edit food form.** Inline form (replaces table) with Name/Cal/Protein/Carbs/Fat using Bubbles `textinput`. Tab cycles fields. Validate: numeric ≥ 0, name unique. Enter saves via `tea.Cmd`. Edit uses same form prefilled.
 - [ ] **Delete food with confirm dialog.** Generic `tui/components/confirm.go` (yes/no, returns msg). Used from Foods on `d`. Block if food referenced by any entry (DB-level FK check).
 
@@ -41,6 +41,7 @@ Grouped by the spec's milestones. Each task is sized for roughly an evening of w
 ## M5 — Polish
 
 - [ ] **styles.go with full design palette.** Per-package `styles.go` defining Lip Gloss styles for the design tokens (amber/amber-2/amber-3/cream/sage/fg-dim/fg-mute/fg-faint/border/selbg). Use `AdaptiveColor` where it makes sense.
+- [ ] **Preview pane in Foods view.** Below the table, show the selected row's full detail (name, created date, edit count, per-100g macro mini-bars) per design screen 03. Updates as cursor moves.
 - [ ] **Help (?) overlay.** Global overlay listing keybindings for the current view. Press `?` from any non-modal view; any key dismisses. Same modal pattern as Quick-Add. Each view exposes `Keybindings()`.
 - [ ] **Date navigation (`t`).** Dashboard tracks "viewed date" (default today). `t` opens picker overlay or inline input. h/l (or ←/→) shift by one day. Reloads entries; header date updates.
 - [ ] **Error status line.** `errMsg` type. Root catches and stores last error on Model. Status bar renders a red error line above itself when present. Any keypress dismisses. Used by DB `tea.Cmd`s for non-blocking surface.

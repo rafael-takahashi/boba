@@ -5,6 +5,7 @@ import (
 	lg "charm.land/lipgloss/v2"
 	"github.com/rafael-takahashi/boba/config"
 	"github.com/rafael-takahashi/boba/db"
+	"github.com/rafael-takahashi/boba/tui/msgs"
 	"github.com/rafael-takahashi/boba/tui/views/dashboard"
 	"github.com/rafael-takahashi/boba/tui/views/foods"
 )
@@ -52,6 +53,11 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, nil
 	}
 
+	if _, ok := msg.(msgs.BackToDashboardMsg); ok {
+		a.current = ViewDashboard
+		return a, nil
+	}
+
 	if a.modal != nil {
 		if _, ok := msg.(dismissModalMsg); ok {
 			a.modal = nil
@@ -69,9 +75,6 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "f":
 			a.current = ViewFoods
 			return a, a.foods.Init()
-		case "esc":
-			a.current = ViewDashboard
-			return a, nil
 		case "m":
 			a.modal = debugModal{}
 			return a, a.modal.Init()
@@ -96,7 +99,11 @@ func (a App) View() tea.View {
 	full := lg.JoinVertical(lg.Left, bodyFilled, bar)
 
 	if a.modal == nil {
-		return tea.NewView(full)
+		v := tea.NewView(full)
+		if a.current == ViewFoods {
+			v.Cursor = a.foods.Cursor()
+		}
+		return v
 	}
 
 	overlay := a.modal.View()
