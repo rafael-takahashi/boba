@@ -32,7 +32,7 @@ func NewApp(store *db.Store, dbPath, version string, targets config.Targets) App
 	return App{
 		current:   ViewDashboard,
 		dashboard: dashboard.New(),
-		foods:     foods.New(),
+		foods:     foods.New(store),
 		store:     store,
 		dbPath:    dbPath,
 		version:   version,
@@ -65,7 +65,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, tea.Quit
 		case "f":
 			a.current = ViewFoods
-			return a, nil
+			return a, a.foods.Init()
 		case "esc":
 			a.current = ViewDashboard
 			return a, nil
@@ -88,7 +88,9 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (a App) View() tea.View {
 	body := a.activeView()
 	bar := a.statusBar()
-	full := lg.JoinVertical(lg.Left, body, bar)
+	bodyHeight := a.height - lg.Height(bar)
+	bodyFilled := lg.Place(a.width, bodyHeight, lg.Left, lg.Top, body)
+	full := lg.JoinVertical(lg.Left, bodyFilled, bar)
 
 	if a.modal == nil {
 		return tea.NewView(full)

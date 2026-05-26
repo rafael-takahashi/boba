@@ -4,11 +4,13 @@ import (
 	"database/sql"
 	"fmt"
 
+	"github.com/rafael-takahashi/boba/db/sqlc"
 	_ "modernc.org/sqlite"
 )
 
 type Store struct {
 	db *sql.DB
+	q  *sqlc.Queries
 }
 
 func (s *Store) Close() error { return s.db.Close() }
@@ -27,5 +29,5 @@ func Open(path string) (*Store, error) {
 		sqldb.Close()
 		return nil, fmt.Errorf("migrations: %w", err)
 	}
-	return &Store{db: sqldb}, nil
+	return &Store{db: sqldb, q: sqlc.New(sqldb)}, nil
 }
