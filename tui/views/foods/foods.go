@@ -25,10 +25,10 @@ type foodsLoadedMsg struct {
 func New(store *db.Store) Model {
 	cols := []table.Column{
 		{Title: "Name", Width: 30},
-		{Title: "kcal", Width: 6},
-		{Title: "P", Width: 6},
-		{Title: "C", Width: 6},
-		{Title: "F", Width: 6},
+		{Title: "kcal/100g", Width: 20},
+		{Title: "Protein", Width: 20},
+		{Title: "Carbs", Width: 20},
+		{Title: "Fat", Width: 20},
 	}
 
 	t := table.New(table.WithColumns(cols), table.WithFocused(true), table.WithHeight(15))

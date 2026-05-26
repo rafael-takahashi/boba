@@ -21,7 +21,7 @@ Grouped by the spec's milestones. Each task is sized for roughly an evening of w
 
 ## M2 — Foods CRUD
 
-- [ ] **sqlc setup and foods queries.** Install sqlc, write `sqlc.yaml`, `db/query/foods.sql` with list/search/get/insert/update/delete. Generate `db/sqlc/`. Verify with a one-off `go run` that inserts a row.
+- [X] **sqlc setup and foods queries.** Install sqlc, write `sqlc.yaml`, `db/query/foods.sql` with list/search/get/insert/update/delete. Generate `db/sqlc/`. Verify with a one-off `go run` that inserts a row.
 - [ ] **Foods view: table + DB-backed + search filter.** `tui/views/foods/foods.go` using Bubbles `table`. List loaded via `tea.Cmd` (`foodsLoadedMsg`). `/` enters search mode, typing filters, esc exits. Selected row updates preview pane below (per design).
 - [ ] **Add/Edit food form.** Inline form (replaces table) with Name/Cal/Protein/Carbs/Fat using Bubbles `textinput`. Tab cycles fields. Validate: numeric ≥ 0, name unique. Enter saves via `tea.Cmd`. Edit uses same form prefilled.
 - [ ] **Delete food with confirm dialog.** Generic `tui/components/confirm.go` (yes/no, returns msg). Used from Foods on `d`. Block if food referenced by any entry (DB-level FK check).
