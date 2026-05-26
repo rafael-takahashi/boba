@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rafael-takahashi/boba/db"
 	"github.com/rafael-takahashi/boba/tui/status"
+	"github.com/rafael-takahashi/boba/units"
 )
 
 type Model struct {
@@ -25,7 +26,7 @@ type foodsLoadedMsg struct {
 func New(store *db.Store) Model {
 	cols := []table.Column{
 		{Title: "Name", Width: 30},
-		{Title: "kcal/100g", Width: 20},
+		{Title: "Calories", Width: 20},
 		{Title: "Protein", Width: 20},
 		{Title: "Carbs", Width: 20},
 		{Title: "Fat", Width: 20},
@@ -59,10 +60,10 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 		for i, f := range m.allFoods {
 			rows[i] = table.Row{
 				f.Name,
-				f.Calories.String(),
-				f.Protein.String(),
-				f.Carbs.String(),
-				f.Fat.String(),
+				f.Calories.String(units.Kcal),
+				f.Protein.String(units.Gram),
+				f.Carbs.String(units.Gram),
+				f.Fat.String(units.Gram),
 			}
 		}
 		m.table.SetRows(rows)
