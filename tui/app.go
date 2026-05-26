@@ -47,6 +47,9 @@ func (a App) Init() tea.Cmd {
 func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if ws, ok := msg.(tea.WindowSizeMsg); ok {
 		a.width, a.height = ws.Width, ws.Height
+		a.dashboard, _ = a.dashboard.Update(ws)
+		a.foods, _ = a.foods.Update(ws)
+		return a, nil
 	}
 
 	if a.modal != nil {

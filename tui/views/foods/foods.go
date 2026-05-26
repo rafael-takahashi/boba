@@ -3,8 +3,8 @@ package foods
 import (
 	"context"
 	"fmt"
-	"strings"
 
+	"charm.land/bubbles/v2/table"
 	tea "charm.land/bubbletea/v2"
 	"github.com/rafael-takahashi/boba/db"
 	"github.com/rafael-takahashi/boba/tui/status"
@@ -13,6 +13,7 @@ import (
 type Model struct {
 	store    *db.Store
 	allFoods []db.Food
+	table    table.Model
 	loadErr  error
 }
 
@@ -22,7 +23,17 @@ type foodsLoadedMsg struct {
 }
 
 func New(store *db.Store) Model {
-	return Model{store: store}
+	cols := []table.Column{
+		{Title: "Name", Width: 30},
+		{Title: "kcal", Width: 6},
+		{Title: "P", Width: 6},
+		{Title: "C", Width: 6},
+		{Title: "F", Width: 6},
+	}
+
+	t := table.New(table.WithColumns(cols), table.WithFocused(true), table.WithHeight(15))
+
+	return Model{store: store, table: t}
 }
 
 func (m Model) loadFoods() tea.Cmd {
@@ -38,11 +49,28 @@ func (m Model) Init() tea.Cmd {
 
 func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.table.SetWidth(msg.Width)
+		m.table.SetHeight(msg.Height - 1)
 	case foodsLoadedMsg:
 		m.allFoods = msg.foods
 		m.loadErr = msg.err
+		rows := make([]table.Row, len(m.allFoods))
+		for i, f := range m.allFoods {
+			rows[i] = table.Row{
+				f.Name,
+				f.Calories.String(),
+				f.Protein.String(),
+				f.Carbs.String(),
+				f.Fat.String(),
+			}
+		}
+		m.table.SetRows(rows)
 	}
-	return m, nil
+
+	var cmd tea.Cmd
+	m.table, cmd = m.table.Update(msg)
+	return m, cmd
 }
 
 func (m Model) View() string {
@@ -52,12 +80,7 @@ func (m Model) View() string {
 	if len(m.allFoods) == 0 {
 		return "No foods yet."
 	}
-	var b strings.Builder
-	for _, f := range m.allFoods {
-		fmt.Fprintf(&b, "%-30s %s kcal  P %s  C %s  F %s\n",
-			f.Name, f.Calories, f.Protein, f.Carbs, f.Fat)
-	}
-	return b.String()
+	return m.table.View()
 }
 
 func (m Model) Status() status.Status {
