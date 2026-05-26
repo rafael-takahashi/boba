@@ -47,7 +47,11 @@ Graphical calorie trackers (web/mobile) are slow. Every entry requires navigatio
 
 ### Numeric storage convention
 
-All macros and calories values are stored as **integer tenths** (fixed-point) to avoid floating-point error in computed totals. Multiply by 10 on input, divide by 10 (or format with one decimal) on display.
+All macros and calories values are stored as **integer tenths** (fixed-point) to avoid floating-point error in computed totals.
+
+**The convention is end-to-end, not just at the database boundary.** Once a value enters the system it stays in tenths through every layer — sqlc-generated rows, in-memory totals, computed entry macros, targets, the `units.Tenths` type. The ×10 conversion happens **only at input boundaries** (config file, user-typed forms, external APIs) and the ÷10 conversion happens **only at display boundaries** (view layer rendering).
+
+This means a Go function deeper than the view that takes an `int` representing grams is wrong — it should take a `units.Tenths`.
 
 | Logical value          | Stored as          | Unit              |
 |------------------------|--------------------|-------------------|
