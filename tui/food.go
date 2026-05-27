@@ -15,18 +15,22 @@ import (
 )
 
 type foodModel struct {
-	store       *db.Store
-	allFoods    []food.Food
-	table       table.Model
-	isSearching bool
-	searchQuery string
-	loadErr     error
+	store        *db.Store
+	allFoods     []food.Food
+	visibleFoods []food.Food
+	table        table.Model
+	isSearching  bool
+	searchQuery  string
+	form         *foodFormModel
+	loadErr      error
 }
 
 type foodsLoadedMsg struct {
 	foods []food.Food
 	err   error
 }
+
+type backToDashboardMsg struct{}
 
 func newFoodModel(store *db.Store) foodModel {
 	cols := []table.Column{
@@ -47,6 +51,25 @@ func (m foodModel) Init() tea.Cmd {
 }
 
 func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
+	if m.form != nil {
+		switch msg := msg.(type) {
+		case dismissFormMsg:
+			m.form = nil
+			return m, nil
+		case foodSavedMsg:
+			if msg.err == nil {
+				m.form = nil
+				return m, m.loadFoods()
+			}
+			f, cmd := m.form.Update(msg)
+			m.form = &f
+			return m, cmd
+		}
+		f, cmd := m.form.Update(msg)
+		m.form = &f
+		return m, cmd
+	}
+
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.table.SetWidth(msg.Width)
@@ -80,9 +103,18 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 		}
 		switch msg.String() {
 		case "a":
-			// ADD
+			form := newFoodForm(m.store, nil)
+			m.form = &form
+			return m, m.form.Init()
 		case "e":
-			// EDIT
+			cursor := m.table.Cursor()
+			if cursor < 0 || cursor >= len(m.visibleFoods) {
+				return m, nil
+			}
+			selected := m.visibleFoods[cursor]
+			form := newFoodForm(m.store, &selected)
+			m.form = &form
+			return m, m.form.Init()
 		case "d":
 			// DELETE
 		case "/":
@@ -99,6 +131,9 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 }
 
 func (m foodModel) View() string {
+	if m.form != nil {
+		return m.form.View()
+	}
 	if m.loadErr != nil {
 		return fmt.Sprintf("error loading foods: %v", m.loadErr)
 	}
@@ -118,6 +153,9 @@ func (m foodModel) View() string {
 const searchPrefix = "Search: / "
 
 func (m foodModel) Cursor() *tea.Cursor {
+	if m.form != nil {
+		return m.form.Cursor()
+	}
 	if !m.isSearching {
 		return nil
 	}
@@ -126,6 +164,12 @@ func (m foodModel) Cursor() *tea.Cursor {
 }
 
 func (m foodModel) Status() Status {
+	if m.form != nil {
+		if m.form.original == nil {
+			return Status{Mode: "INSERT", Left: "foods › new"}
+		}
+		return Status{Mode: "INSERT", Left: "foods › " + m.form.original.Name + " › edit"}
+	}
 	return Status{Mode: "FOODS", Left: fmt.Sprintf("%d foods", len(m.allFoods))}
 }
 
@@ -151,6 +195,7 @@ func (m *foodModel) refresh() {
 		}
 	}
 
+	m.visibleFoods = filtered
 	m.table.SetRows(toRows(filtered))
 }
 

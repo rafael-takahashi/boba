@@ -7,6 +7,12 @@ import (
 	lg "charm.land/lipgloss/v2"
 )
 
+type Status struct {
+	Mode  string
+	Left  string
+	Right string
+}
+
 func (a App) status() Status {
 	if a.modal != nil {
 		return a.modal.Status()
