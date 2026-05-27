@@ -4,8 +4,9 @@ import (
 	"bufio"
 	"fmt"
 	"io"
-	"strconv"
 	"strings"
+
+	"github.com/rafael-takahashi/boba/units"
 )
 
 func parse(r io.Reader) (Config, error) {
@@ -23,7 +24,7 @@ func parse(r io.Reader) (Config, error) {
 			return Config{}, fmt.Errorf("bad line: %q", line)
 		}
 		key = strings.TrimSpace(key)
-		n, err := strconv.Atoi(strings.TrimSpace(val))
+		n, err := units.ParseTenths(strings.TrimSpace(val))
 		if err != nil {
 			return Config{}, fmt.Errorf("bad value for %s: %w", key, err)
 		}

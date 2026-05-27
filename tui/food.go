@@ -42,13 +42,6 @@ func newFoodModel(store *db.Store) foodModel {
 	return foodModel{store: store, table: t}
 }
 
-func (m foodModel) loadFoods() tea.Cmd {
-	return func() tea.Msg {
-		rows, err := m.store.ListFoods(context.Background())
-		return foodsLoadedMsg{foods: rows, err: err}
-	}
-}
-
 func (m foodModel) Init() tea.Cmd {
 	return m.loadFoods()
 }
@@ -136,6 +129,13 @@ func (m foodModel) Status() Status {
 	return Status{Mode: "FOODS", Left: fmt.Sprintf("%d foods", len(m.allFoods))}
 }
 
+func (m foodModel) loadFoods() tea.Cmd {
+	return func() tea.Msg {
+		rows, err := m.store.ListFoods(context.Background())
+		return foodsLoadedMsg{foods: rows, err: err}
+	}
+}
+
 func (m *foodModel) refresh() {
 	var filtered []food.Food
 
@@ -155,17 +155,30 @@ func (m *foodModel) refresh() {
 }
 
 func toRows(foods []food.Food) []table.Row {
-	rows := make([]table.Row, len(foods))
+	cals := padWidth(foods, func(f food.Food) units.Tenths { return f.Calories })
+	pro := padWidth(foods, func(f food.Food) units.Tenths { return f.Protein })
+	car := padWidth(foods, func(f food.Food) units.Tenths { return f.Carbs })
+	fat := padWidth(foods, func(f food.Food) units.Tenths { return f.Fat })
 
+	rows := make([]table.Row, len(foods))
 	for i, f := range foods {
 		rows[i] = table.Row{
 			f.Name,
-			f.Calories.String(units.Kcal),
-			f.Protein.String(units.Gram),
-			f.Carbs.String(units.Gram),
-			f.Fat.String(units.Gram),
+			fmt.Sprintf("%*s %s", cals, f.Calories.ToString(), units.Kcal),
+			fmt.Sprintf("%*s %s", pro, f.Protein.ToString(), units.Gram),
+			fmt.Sprintf("%*s %s", car, f.Carbs.ToString(), units.Gram),
+			fmt.Sprintf("%*s %s", fat, f.Fat.ToString(), units.Gram),
 		}
 	}
-
 	return rows
+}
+
+func padWidth(foods []food.Food, pick func(food.Food) units.Tenths) int {
+	w := 0
+	for _, f := range foods {
+		if n := len(pick(f).ToString()); n > w {
+			w = n
+		}
+	}
+	return w
 }
