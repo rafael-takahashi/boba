@@ -1,4 +1,4 @@
-package foods
+package tui
 
 import (
 	"context"
@@ -10,14 +10,13 @@ import (
 	tea "charm.land/bubbletea/v2"
 	lg "charm.land/lipgloss/v2"
 	"github.com/rafael-takahashi/boba/db"
-	"github.com/rafael-takahashi/boba/tui/msgs"
-	"github.com/rafael-takahashi/boba/tui/status"
+	"github.com/rafael-takahashi/boba/food"
 	"github.com/rafael-takahashi/boba/units"
 )
 
-type Model struct {
+type foodModel struct {
 	store       *db.Store
-	allFoods    []db.Food
+	allFoods    []food.Food
 	table       table.Model
 	isSearching bool
 	searchQuery string
@@ -25,11 +24,11 @@ type Model struct {
 }
 
 type foodsLoadedMsg struct {
-	foods []db.Food
+	foods []food.Food
 	err   error
 }
 
-func New(store *db.Store) Model {
+func newFoodModel(store *db.Store) foodModel {
 	cols := []table.Column{
 		{Title: "Name", Width: 30},
 		{Title: "Calories", Width: 20},
@@ -40,21 +39,21 @@ func New(store *db.Store) Model {
 
 	t := table.New(table.WithColumns(cols), table.WithFocused(true), table.WithHeight(15))
 
-	return Model{store: store, table: t}
+	return foodModel{store: store, table: t}
 }
 
-func (m Model) loadFoods() tea.Cmd {
+func (m foodModel) loadFoods() tea.Cmd {
 	return func() tea.Msg {
 		rows, err := m.store.ListFoods(context.Background())
 		return foodsLoadedMsg{foods: rows, err: err}
 	}
 }
 
-func (m Model) Init() tea.Cmd {
+func (m foodModel) Init() tea.Cmd {
 	return m.loadFoods()
 }
 
-func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
+func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.table.SetWidth(msg.Width)
@@ -97,7 +96,7 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 			m.isSearching = true
 			return m, nil
 		case "esc":
-			return m, func() tea.Msg { return msgs.BackToDashboardMsg{} }
+			return m, func() tea.Msg { return backToDashboardMsg{} }
 		}
 	}
 
@@ -106,7 +105,7 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	return m, cmd
 }
 
-func (m Model) View() string {
+func (m foodModel) View() string {
 	if m.loadErr != nil {
 		return fmt.Sprintf("error loading foods: %v", m.loadErr)
 	}
@@ -125,7 +124,7 @@ func (m Model) View() string {
 
 const searchPrefix = "Search: / "
 
-func (m Model) Cursor() *tea.Cursor {
+func (m foodModel) Cursor() *tea.Cursor {
 	if !m.isSearching {
 		return nil
 	}
@@ -133,12 +132,12 @@ func (m Model) Cursor() *tea.Cursor {
 	return tea.NewCursor(x, 0)
 }
 
-func (m Model) Status() status.Status {
-	return status.Status{Mode: "FOODS", Left: fmt.Sprintf("%d foods", len(m.allFoods))}
+func (m foodModel) Status() Status {
+	return Status{Mode: "FOODS", Left: fmt.Sprintf("%d foods", len(m.allFoods))}
 }
 
-func (m *Model) refresh() {
-	var filtered []db.Food
+func (m *foodModel) refresh() {
+	var filtered []food.Food
 
 	normalizedSearch := strings.ToLower(m.searchQuery)
 
@@ -155,7 +154,7 @@ func (m *Model) refresh() {
 	m.table.SetRows(toRows(filtered))
 }
 
-func toRows(foods []db.Food) []table.Row {
+func toRows(foods []food.Food) []table.Row {
 	rows := make([]table.Row, len(foods))
 
 	for i, f := range foods {

@@ -12,8 +12,8 @@ Grouped by the spec's milestones. Each task is sized for roughly an evening of w
 
 ## M1 — Scaffold
 
-- [X] **Scaffold packages and main.go.** Create `tui/`, `tui/views/`, `tui/components/`, `db/`, `api/`, `config/`. Write a `main.go` that constructs `tui.App` and runs `tea.NewProgram`. No real logic — just skeleton that compiles and runs.
-- [X] **Root model with `ViewID` enum + placeholder children.** `tui/app/app.go`: enum (Dashboard, Foods), root `Model` holding current ViewID and child models. Update delegates to active child; View renders the active child's string. Children are placeholders. Verify switching with hardcoded keys.
+- [X] **Scaffold packages and main.go.** Create `tui/` (single flat package, no subdirs), `db/`, `api/`, `config/`. Write a `main.go` that constructs `tui.App` and runs `tea.NewProgram`. No real logic — just skeleton that compiles and runs.
+- [X] **Root model with `ViewID` enum + placeholder children.** `tui/app.go`: enum (Dashboard, Foods), root `Model` holding current ViewID and child models. Update delegates to active child; View renders the active child's string. Children are placeholders. Verify switching with hardcoded keys.
 - [X] **Modal/overlay pattern in root model.** `modal` field on root (nil unless overlay active). Messages route to modal first; dismiss on `dismissModalMsg`. Render: dim active view's body and overlay modal centered via `lipgloss.Place`. Needed for Quick-Add.
 - [X] **Root status bar (mode chip, DB path, version).** Per design: bottom bar on every screen. Mode chip (NORMAL/INSERT/FOODS) driven by each view's `Mode()` method. Composed by root after child `View()` output.
 - [X] **SQLite connection + embedded migrations.** `db/db.go`: open SQLite via `modernc.org/sqlite`, run embedded migrations (`//go:embed`) on startup. `db.Store` wraps `*sql.DB`, injected into views.
@@ -22,25 +22,25 @@ Grouped by the spec's milestones. Each task is sized for roughly an evening of w
 ## M2 — Foods CRUD
 
 - [X] **sqlc setup and foods queries.** Install sqlc, write `sqlc.yaml`, `db/query/foods.sql` with list/search/get/insert/update/delete. Generate `db/sqlc/`. Verify with a one-off `go run` that inserts a row.
-- [X] **Foods view: table + DB-backed + search filter.** `tui/views/foods/foods.go` using Bubbles `table`. List loaded via `tea.Cmd` (`foodsLoadedMsg`). `/` enters search mode, typing filters, esc exits.
-- [ ] **Add/Edit food form.** Inline form (replaces table) with Name/Cal/Protein/Carbs/Fat using Bubbles `textinput`. Tab cycles fields. Validate: numeric ≥ 0, name unique. Enter saves via `tea.Cmd`. Edit uses same form prefilled.
-- [ ] **Delete food with confirm dialog.** Generic `tui/components/confirm.go` (yes/no, returns msg). Used from Foods on `d`. Block if food referenced by any entry (DB-level FK check).
+- [X] **Foods view: table + DB-backed + search filter.** `tui/food.go` using Bubbles `table`. List loaded via `tea.Cmd` (`foodsLoadedMsg`). `/` enters search mode, typing filters, esc exits.
+- [ ] **Add/Edit food form.** `tui/food_form.go` — inline form (replaces table) with Name/Cal/Protein/Carbs/Fat using Bubbles `textinput`. Tab cycles fields. Validate: numeric ≥ 0, name unique. Enter saves via `tea.Cmd`. Edit uses same form prefilled.
+- [ ] **Delete food with confirm dialog.** Generic `tui/confirm.go` (yes/no, returns msg). Used from Foods on `d`. Block if food referenced by any entry (DB-level FK check).
 
 ## M3 — Entries + Quick-Add
 
 - [ ] **sqlc entries queries.** `db/query/entries.sql`: list-for-date (joined with foods), insert, update, delete. Generate code. List query returns food name + macros so views don't join in Go.
-- [ ] **Quick-Add overlay step 1 (food search).** `tui/views/logentry/` as a modal model. Bubbles `textinput`. Live fuzzy match against foods, top result selected, j/k or ↑/↓ moves, enter → step 2. Esc dismisses.
+- [ ] **Quick-Add overlay step 1 (food search).** `tui/log_entry.go` — a modal model. Bubbles `textinput`. Live fuzzy match against foods, top result selected, j/k or ↑/↓ moves, enter → step 2. Esc dismisses.
 - [ ] **Quick-Add overlay step 2 (grams) + save.** Second `textinput` (numeric). Enter saves entry via `tea.Cmd`, emits `entrySavedMsg`, dismisses overlay. Root sees the save and triggers dashboard reload. Esc returns to step 1.
 - [ ] **Edit/Delete entry from dashboard.** `e` opens Quick-Add prefilled with selected entry. `d` opens confirm; on yes deletes via `tea.Cmd` and reloads. Re-uses the same Quick-Add modal.
 
 ## M4 — Dashboard & Macros
 
-- [ ] **Dashboard layout.** `tui/views/dashboard/dashboard.go`: header with date and brand glyph, macro progress bars area, entries table, "remaining today" summary line. Layout via Lip Gloss joins. Hardcoded data first.
+- [ ] **Dashboard layout.** `tui/dashboard.go`: header with date and brand glyph, macro progress bars area, entries table, "remaining today" summary line. Layout via Lip Gloss joins. Hardcoded data first.
 - [ ] **Compute today's totals + macro bars.** Compute kcal/protein/carbs/fat totals from today's entries (SQL or Go — pick one). Build `macro_bar` component with per-macro color per design (calories=amber, protein=amber-2, carbs=amber-3, fat=sage). Show current/target/percent.
 
 ## M5 — Polish
 
-- [ ] **styles.go with full design palette.** Per-package `styles.go` defining Lip Gloss styles for the design tokens (amber/amber-2/amber-3/cream/sage/fg-dim/fg-mute/fg-faint/border/selbg). Use `AdaptiveColor` where it makes sense.
+- [ ] **styles.go with full design palette.** `tui/styles.go` defining Lip Gloss styles for the design tokens (amber/amber-2/amber-3/cream/sage/fg-dim/fg-mute/fg-faint/border/selbg). Use `AdaptiveColor` where it makes sense.
 - [ ] **Preview pane in Foods view.** Below the table, show the selected row's full detail (name, created date, edit count, per-100g macro mini-bars) per design screen 03. Updates as cursor moves.
 - [ ] **Help (?) overlay.** Global overlay listing keybindings for the current view. Press `?` from any non-modal view; any key dismisses. Same modal pattern as Quick-Add. Each view exposes `Keybindings()`.
 - [ ] **Date navigation (`t`).** Dashboard tracks "viewed date" (default today). `t` opens picker overlay or inline input. h/l (or ←/→) shift by one day. Reloads entries; header date updates.

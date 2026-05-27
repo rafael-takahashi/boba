@@ -2,14 +2,13 @@ package tui
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/rafael-takahashi/boba/tui/status"
 )
 
 type Modal interface {
 	Init() tea.Cmd
 	Update(msg tea.Msg) (Modal, tea.Cmd)
 	View() string
-	Status() status.Status
+	Status() Status
 }
 
 type dismissModalMsg struct{}
@@ -31,6 +30,6 @@ func (m debugModal) Update(msg tea.Msg) (Modal, tea.Cmd) {
 func (m debugModal) View() string {
 	return "┌──────────────┐\n│ debug modal  │\n│ esc to close │\n└──────────────┘"
 }
-func (m debugModal) Status() status.Status {
-	return status.Status{Mode: "ENTRY", Left: "press esc to close"}
+func (m debugModal) Status() Status {
+	return Status{Mode: "ENTRY", Left: "press esc to close"}
 }

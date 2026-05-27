@@ -5,28 +5,12 @@ import (
 	"fmt"
 
 	"github.com/rafael-takahashi/boba/db/sqlc"
+	"github.com/rafael-takahashi/boba/food"
 	"github.com/rafael-takahashi/boba/units"
 )
 
-type Food struct {
-	ID       int64
-	Name     string
-	Calories units.Tenths
-	Protein  units.Tenths
-	Carbs    units.Tenths
-	Fat      units.Tenths
-}
-
-type FoodFields struct {
-	Name     string
-	Calories units.Tenths
-	Protein  units.Tenths
-	Carbs    units.Tenths
-	Fat      units.Tenths
-}
-
-func foodFromRow(r sqlc.Food) Food {
-	return Food{
+func toDomain(r sqlc.Food) food.Food {
+	return food.Food{
 		ID:       r.ID,
 		Name:     r.Name,
 		Calories: units.Tenths(r.Calories),
@@ -36,39 +20,39 @@ func foodFromRow(r sqlc.Food) Food {
 	}
 }
 
-func (s *Store) ListFoods(ctx context.Context) ([]Food, error) {
+func (s *Store) ListFoods(ctx context.Context) ([]food.Food, error) {
 	rows, err := s.q.ListFoods(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("listing foods: %w", err)
 	}
-	out := make([]Food, len(rows))
+	out := make([]food.Food, len(rows))
 	for i, r := range rows {
-		out[i] = foodFromRow(r)
+		out[i] = toDomain(r)
 	}
 	return out, nil
 }
 
-func (s *Store) GetFood(ctx context.Context, id int64) (Food, error) {
+func (s *Store) GetFood(ctx context.Context, id int64) (food.Food, error) {
 	r, err := s.q.GetFood(ctx, id)
 	if err != nil {
-		return Food{}, fmt.Errorf("getting food %d: %w", id, err)
+		return food.Food{}, fmt.Errorf("getting food %d: %w", id, err)
 	}
-	return foodFromRow(r), nil
+	return toDomain(r), nil
 }
 
-func (s *Store) SearchFoods(ctx context.Context, query string) ([]Food, error) {
+func (s *Store) SearchFoods(ctx context.Context, query string) ([]food.Food, error) {
 	rows, err := s.q.SearchFoods(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("searching foods: %w", err)
 	}
-	out := make([]Food, len(rows))
+	out := make([]food.Food, len(rows))
 	for i, r := range rows {
-		out[i] = foodFromRow(r)
+		out[i] = toDomain(r)
 	}
 	return out, nil
 }
 
-func (s *Store) InsertFood(ctx context.Context, f FoodFields) (Food, error) {
+func (s *Store) InsertFood(ctx context.Context, f food.Food) (food.Food, error) {
 	r, err := s.q.InsertFood(ctx, sqlc.InsertFoodParams{
 		Name:     f.Name,
 		Calories: int64(f.Calories),
@@ -77,12 +61,12 @@ func (s *Store) InsertFood(ctx context.Context, f FoodFields) (Food, error) {
 		Fat:      int64(f.Fat),
 	})
 	if err != nil {
-		return Food{}, fmt.Errorf("inserting food: %w", err)
+		return food.Food{}, fmt.Errorf("inserting food: %w", err)
 	}
-	return foodFromRow(r), nil
+	return toDomain(r), nil
 }
 
-func (s *Store) UpdateFood(ctx context.Context, id int64, f FoodFields) error {
+func (s *Store) UpdateFood(ctx context.Context, id int64, f food.Food) error {
 	if err := s.q.UpdateFood(ctx, sqlc.UpdateFoodParams{
 		ID:       id,
 		Name:     f.Name,

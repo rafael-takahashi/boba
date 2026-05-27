@@ -9,9 +9,10 @@ import (
 	"strings"
 
 	"github.com/rafael-takahashi/boba/db"
+	"github.com/rafael-takahashi/boba/food"
 )
 
-var seeds = []db.FoodFields{
+var seeds = []food.Food{
 	{Name: "Rice, white", Calories: 1300, Protein: 27, Carbs: 280, Fat: 3},
 	{Name: "Rice, brown", Calories: 1110, Protein: 26, Carbs: 230, Fat: 9},
 	{Name: "Chicken breast", Calories: 1650, Protein: 310, Carbs: 0, Fat: 36},

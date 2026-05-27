@@ -98,21 +98,24 @@ boba/
 ├── main.go
 ├── cmd/
 │   └── root.go           # Cobra root command (or direct bubbletea start)
-├── tui/
-│   ├── app.go            # Root model, state machine, view routing
-│   ├── views/
-│   │   ├── dashboard.go  # Today's summary + entry list
-│   │   ├── log_entry.go  # Quick-add flow
-│   │   ├── foods.go      # Food database browser
-│   │   └── search.go     # Food search / API lookup
-│   └── components/
-│       ├── macro_bar.go  # Progress bar per macro
-│       ├── entry_table.go
-│       └── confirm.go    # Generic confirm dialog
-├── db/
-│   ├── db.go             # Connection setup, migrations
-│   ├── foods.go          # Food CRUD queries
-│   └── entries.go        # Entry CRUD queries
+├── tui/                  # single Bubble Tea package — flat, no subdirs
+│   ├── app.go            # Root model, view routing, modal handling
+│   ├── dashboard.go      # Today's summary + entry list
+│   ├── food.go           # Food browser view (list + search)
+│   ├── food_form.go      # Add/edit food form
+│   ├── log_entry.go      # Quick-add flow (M3)
+│   ├── confirm.go        # Generic confirm dialog (M2)
+│   ├── macro_bar.go      # Progress bar per macro (M4)
+│   ├── modal.go          # Modal interface + dismiss
+│   ├── msgs.go           # Cross-view messages
+│   ├── status.go         # Status struct + Statuser
+│   ├── statusbar.go      # Bottom status bar
+│   └── styles.go         # Shared Lip Gloss styles
+├── food/                 # Food domain (type + Repository interface)
+├── db/                   # SQLite-backed Repository impls
+│   ├── store.go          # Connection + migrations
+│   ├── food.go           # Implements food.Repository
+│   └── entries.go        # Entries queries
 ├── api/
 │   └── openfoodfacts.go  # Optional external food lookup
 └── config/

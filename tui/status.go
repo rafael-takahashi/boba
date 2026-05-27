@@ -1,4 +1,4 @@
-package status
+package tui
 
 type Status struct {
 	Mode  string

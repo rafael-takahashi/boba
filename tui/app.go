@@ -5,9 +5,6 @@ import (
 	lg "charm.land/lipgloss/v2"
 	"github.com/rafael-takahashi/boba/config"
 	"github.com/rafael-takahashi/boba/db"
-	"github.com/rafael-takahashi/boba/tui/msgs"
-	"github.com/rafael-takahashi/boba/tui/views/dashboard"
-	"github.com/rafael-takahashi/boba/tui/views/foods"
 )
 
 type ViewID int
@@ -19,8 +16,8 @@ const (
 
 type App struct {
 	current       ViewID
-	dashboard     dashboard.Model
-	foods         foods.Model
+	dashboard     dashboardModel
+	foods         foodModel
 	modal         Modal
 	width, height int
 	store         *db.Store
@@ -32,8 +29,8 @@ type App struct {
 func NewApp(store *db.Store, dbPath, version string, targets config.Targets) App {
 	return App{
 		current:   ViewDashboard,
-		dashboard: dashboard.New(),
-		foods:     foods.New(store),
+		dashboard: newDashboard(),
+		foods:     newFoodModel(store),
 		store:     store,
 		dbPath:    dbPath,
 		version:   version,
@@ -53,7 +50,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, nil
 	}
 
-	if _, ok := msg.(msgs.BackToDashboardMsg); ok {
+	if _, ok := msg.(backToDashboardMsg); ok {
 		a.current = ViewDashboard
 		return a, nil
 	}
