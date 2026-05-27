@@ -1,20 +1,22 @@
 # Design — Boba TUI
 
-The authoritative visual design lives in **`Boba TUI.html`** next to this file. It is a Claude Design handoff bundle (HTML/CSS prototype) covering the three main screens. Read it top to bottom before making styling decisions — the HTML is the source of truth, this README is just a quick map.
+The authoritative visual design lives in **`Boba TUI.html`** next to this file. It is a Claude Design handoff bundle (HTML/CSS prototype) covering seven screens. Read it top to bottom before making styling decisions — the HTML is the source of truth, this README is just a quick map.
 
 ## How to read the prototype
 
-`Boba TUI.html` is a single self-contained file. Open it in a browser to see the rendered design, or read it as text — the layout is mostly ASCII inside `<span>` tags with CSS color classes, so the structure is legible without rendering. The CSS variables at the top of the `<style>` block define every color token; the body has three `<section class="window">` blocks, one per screen.
+`Boba TUI.html` is a single self-contained file. Open it in a browser to see the rendered design, or read it as text — the layout is mostly ASCII inside `<span>` tags with CSS color classes, so the structure is legible without rendering. The CSS variables at the top of the `<style>` block define every color token; the body has one `<section class="window">` block per screen, each preceded by an HTML comment `<!-- SCREEN N — TITLE -->`.
 
 ## Where it came from
 
 Source URL (returns a gzipped tar of the bundle — `gunzip | tar -x`):
 
 ```
-https://api.anthropic.com/v1/design/h/az2XnFH2VI7v4rGJhijGpA?open_file=Boba+TUI.html
+https://api.anthropic.com/v1/design/h/RiuIdLJiDPaigiY8i4XopA?open_file=Boba+TUI.html
 ```
 
 The committed HTML is the canonical copy. Only re-fetch if Rafael shares a new URL.
+
+Earlier bundle (3 screens, superseded): `https://api.anthropic.com/v1/design/h/az2XnFH2VI7v4rGJhijGpA?open_file=Boba+TUI.html`.
 
 ## Palette (from `:root` in the prototype)
 
@@ -80,6 +82,22 @@ Footer: `[a] add  [e] edit  [d] delete  [/] search  [s] sort  [esc] back`.
 
 Status bar: mode chip `FOODS` · `147 items` · `filter: chicken → 4` · `sort: name ↑` · `last sync: just now` · version.
 
+### 04 — Add Food
+
+Pressing `a` from Foods. Form-style screen (`foods › new`) for creating a new local DB entry. Fields and validation states drawn in the HTML — read it when implementing the Add/Edit form task.
+
+### 05 — Edit Food
+
+Pressing `e` on a row. Same form as Add Food, pre-filled, with delta indicators against the original values. Breadcrumb is `foods › Chicken breast › edit`.
+
+### 06 — Delete Confirm (overlay)
+
+Pressing `d` on a row. Modal overlay over a dimmed Foods view; yes/no confirm.
+
+### 07 — Import from Open Food Facts
+
+OFF search + import flow. Reference for the M6 OFF integration.
+
 ## What the design adds beyond `spec.md`
 
 These exist in the prototype but not in the written spec — flag with Rafael when implementing:
@@ -102,8 +120,7 @@ Not in the prototype — design these from scratch or ask Rafael for an updated 
 - Quick-Add **step 2** (grams entry).
 - **Help (`?`)** overlay.
 - **Date navigation** (`t` to jump dates).
-- **Open Food Facts** search/import UI.
-- **Add/Edit food form**.
+- **Error status line**.
 
 ## When design and spec disagree
 
