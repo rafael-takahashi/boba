@@ -89,10 +89,10 @@ func (m dashboardModel) View() string {
 
 	totals := m.totals()
 	bars := renderMacroBars([]macroRowInput{
-		{label: "Calories", current: totals.calories, target: m.targets.Calories, unit: units.Kcal, color: colorAmber3},
-		{label: "Protein", current: totals.protein, target: m.targets.Protein, unit: units.Gram, color: colorAmber2},
-		{label: "Carbs", current: totals.carbs, target: m.targets.Carbs, unit: units.Gram, color: colorSage},
-		{label: "Fat", current: totals.fat, target: m.targets.Fat, unit: units.Gram, color: colorAmber},
+		{label: "Calories", current: totals.calories, target: m.targets.Calories, unit: units.Kcal, color: colorCalories},
+		{label: "Protein", current: totals.protein, target: m.targets.Protein, unit: units.Gram, color: colorProtein},
+		{label: "Carbs", current: totals.carbs, target: m.targets.Carbs, unit: units.Gram, color: colorCarbs},
+		{label: "Fat", current: totals.fat, target: m.targets.Fat, unit: units.Gram, color: colorFat},
 	})
 
 	entriesHeader := dashSectionTitle.Render("entries ") +

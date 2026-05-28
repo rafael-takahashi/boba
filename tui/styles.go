@@ -9,6 +9,7 @@ var (
 	colorAmber3  = lg.Color("#b07f48")
 	colorSage    = lg.Color("#9bb88b")
 	colorCream   = lg.Color("#ecdfc8")
+	colorFg      = lg.Color("#f1ece1") // near-white warm, design --fg
 	colorFgDim   = lg.Color("#b9b1a0")
 	colorFgMute  = lg.Color("#837c6e")
 	colorFgFaint = lg.Color("#5b554b")
@@ -18,6 +19,16 @@ var (
 	colorTermBg  = lg.Color("#19150f") // single flat background paint
 	colorSelBg   = lg.Color("#2b2217")
 	colorPanelBg = lg.Color("#1f1a13") // modal/overlay surface
+)
+
+// Macro color identity — the single source of truth for representing each
+// macro/metric with color anywhere in the UI. Use these (never the raw palette
+// tokens) whenever a color stands in for calories or a macro.
+var (
+	colorCalories = colorAmber3
+	colorProtein  = colorAmber2
+	colorCarbs    = colorSage
+	colorFat      = colorAmber
 )
 
 var (
@@ -70,9 +81,18 @@ var (
 	entrySelNameStyle = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorSelBg)
 	entrySelCellStyle = lg.NewStyle().Foreground(colorCream).Background(colorSelBg)
 	entrySelCursor    = lg.NewStyle().Foreground(colorAmber).Bold(true).Background(colorSelBg)
+	entrySelKcalStyle = lg.NewStyle().Foreground(colorAmber).Background(colorSelBg)
+	entryRowFgStyle   = lg.NewStyle().Foreground(colorFg)
 	entryTotalLabel   = lg.NewStyle().Foreground(colorAmber).Bold(true)
 	entryTotalValue   = lg.NewStyle().Foreground(colorAmber).Bold(true)
 	entrySepStyle     = lg.NewStyle().Foreground(colorFgFaint)
+
+	// Food preview panel (bottom of the foods view).
+	previewRuleLabel  = lg.NewStyle().Foreground(colorFgDim)
+	previewNameStyle  = lg.NewStyle().Foreground(colorCream).Bold(true)
+	previewMetaStyle  = lg.NewStyle().Foreground(colorFgDim)
+	previewValueStyle = lg.NewStyle().Foreground(colorCream)
+	previewBarEmpty   = lg.NewStyle().Foreground(colorBarBg)
 
 	// Macro bar (color is applied per-call, these are the structural styles).
 	macroLabelStyle   = lg.NewStyle().Foreground(colorFgDim).Width(10)

@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"image/color"
 	"strings"
 	"unicode/utf8"
 
@@ -22,6 +23,7 @@ type foodModel struct {
 	cursor       int
 	windowStart  int
 	contentH     int
+	contentW     int
 	searchQuery  string
 	form         *foodFormModel
 	loadErr      error
@@ -63,6 +65,7 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 	switch msg := msg.(type) {
 	case contentSizeMsg:
 		m.contentH = msg.height
+		m.contentW = msg.width
 	case foodsLoadedMsg:
 		m.allFoods = msg.foods
 		m.loadErr = msg.err
@@ -156,6 +159,8 @@ func (m foodModel) View() string {
 		m.renderSearchRow(),
 		"",
 		m.renderEntries(),
+		"",
+		m.renderPreview(),
 	)
 }
 
@@ -182,25 +187,32 @@ func (m foodModel) renderEntries() string {
 		wFat  = 12
 	)
 
+	const tableW = wName + wKcal + wPro + wCar + wFat
+	// Columns are inset 2 cols inside the rule on each side, so the rule runs
+	// 4 cols wider than the column block.
+	const indent = "    "
+	rule := entrySepStyle.Render("  " + strings.Repeat("─", tableW+4))
+
 	header := lg.JoinHorizontal(lg.Top,
-		"  ",
-		entryHeaderStyle.Width(wName).Render("name"),
-		entryHeaderStyle.Align(lg.Right).Width(wKcal).Render("calories"),
-		entryHeaderStyle.Align(lg.Right).Width(wPro).Render("protein"),
-		entryHeaderStyle.Align(lg.Right).Width(wCar).Render("carbs"),
-		entryHeaderStyle.Align(lg.Right).Width(wFat).Render("fat"),
+		indent,
+		entryHeaderStyle.Width(wName).Render("Name"),
+		entryHeaderStyle.Align(lg.Right).Width(wKcal).Render("kcal/100g"),
+		entryHeaderStyle.Align(lg.Right).Width(wPro).Render("Protein"),
+		entryHeaderStyle.Align(lg.Right).Width(wCar).Render("Carbs"),
+		entryHeaderStyle.Align(lg.Right).Width(wFat).Render("Fat"),
 	)
 
 	if len(m.visibleFoods) == 0 {
-		return header
+		blanks := make([]string, max(m.windowSize(), 0))
+		return lg.JoinVertical(lg.Left, append([]string{rule, header, rule}, blanks...)...)
 	}
 
 	start := m.windowStart
 	end := min(start+m.windowSize(), len(m.visibleFoods))
 	visible := m.visibleFoods[start:end]
 
-	rows := make([]string, 0, len(visible)+1)
-	rows = append(rows, header)
+	rows := make([]string, 0, len(visible)+3)
+	rows = append(rows, rule, header, rule)
 	for i, f := range visible {
 		cal := f.Calories.ToStringWithUnit(units.Kcal)
 		pro := f.Protein.ToStringWithUnit(units.Gram)
@@ -209,9 +221,9 @@ func (m foodModel) renderEntries() string {
 
 		if start+i == m.cursor {
 			row := lg.JoinHorizontal(lg.Top,
-				entrySelCursor.Render("│▸"),
+				entrySelCursor.Render("  ▸ "),
 				entrySelNameStyle.Width(wName).Render(f.Name),
-				entrySelCellStyle.Align(lg.Right).Width(wKcal).Render(cal),
+				entrySelKcalStyle.Align(lg.Right).Width(wKcal).Render(cal),
 				entrySelCellStyle.Align(lg.Right).Width(wPro).Render(pro),
 				entrySelCellStyle.Align(lg.Right).Width(wCar).Render(car),
 				entrySelCellStyle.Align(lg.Right).Width(wFat).Render(fat),
@@ -220,21 +232,71 @@ func (m foodModel) renderEntries() string {
 			continue
 		}
 		row := lg.JoinHorizontal(lg.Top,
-			"  ",
-			entryRowStyle.Width(wName).Render(f.Name),
-			entryRowStyle.Align(lg.Right).Width(wKcal).Render(cal),
-			entryRowStyle.Align(lg.Right).Width(wPro).Render(pro),
-			entryRowStyle.Align(lg.Right).Width(wCar).Render(car),
-			entryRowStyle.Align(lg.Right).Width(wFat).Render(fat),
+			indent,
+			entryRowFgStyle.Width(wName).Render(f.Name),
+			entryRowFgStyle.Align(lg.Right).Width(wKcal).Render(cal),
+			entryRowFgStyle.Align(lg.Right).Width(wPro).Render(pro),
+			entryRowFgStyle.Align(lg.Right).Width(wCar).Render(car),
+			entryRowFgStyle.Align(lg.Right).Width(wFat).Render(fat),
 		)
 		rows = append(rows, row)
+	}
+	// Pad the list region to a constant height so the preview panel stays
+	// pinned to the bottom regardless of how many rows match.
+	for pad := m.windowSize() - len(visible); pad > 0; pad-- {
+		rows = append(rows, "")
 	}
 	return lg.JoinVertical(lg.Left, rows...)
 }
 
+// renderPreview draws the bottom panel for the food under the cursor: a labeled
+// rule, the name + "per 100g" line, and proportional macro bars. created/edits
+// from the design mockup are omitted — food.Food carries no such fields yet.
+func (m foodModel) renderPreview() string {
+	width := max(m.contentW, 20)
+	const label = " preview "
+	dashes := max(width-lg.Width(label)-2, 0)
+	rule := entrySepStyle.Render("─ ") +
+		previewRuleLabel.Render("preview") +
+		entrySepStyle.Render(" "+strings.Repeat("─", dashes))
+
+	if m.cursor < 0 || m.cursor >= len(m.visibleFoods) {
+		return rule
+	}
+	f := m.visibleFoods[m.cursor]
+
+	name := previewNameStyle.Render(f.Name)
+	per := previewMetaStyle.Render("per 100g")
+
+	bars := lg.JoinHorizontal(lg.Top,
+		macroPreviewBar(f.Protein, "protein", colorProtein),
+		previewMetaStyle.Render("   ·   "),
+		macroPreviewBar(f.Carbs, "carbs", colorCarbs),
+		previewMetaStyle.Render("   ·   "),
+		macroPreviewBar(f.Fat, "fat", colorFat),
+	)
+
+	return lg.JoinVertical(lg.Left, rule, "", name, per, "", bars)
+}
+
+// macroPreviewBar renders a single inline bar (≈1 char per gram) followed by the
+// gram value, e.g. "█████ 31g protein". A zero value shows a short empty stub.
+func macroPreviewBar(t units.Tenths, label string, c color.Color) string {
+	grams := int(t) / 10
+	var bar string
+	if grams <= 0 {
+		bar = previewBarEmpty.Render(strings.Repeat("░", 4))
+	} else {
+		bar = lg.NewStyle().Foreground(c).Render(strings.Repeat("█", min(grams, 40)))
+	}
+	val := previewValueStyle.Render(fmt.Sprintf(" %dg %s", grams, label))
+	return lg.JoinHorizontal(lg.Top, bar, val)
+}
+
 func (m foodModel) windowSize() int {
-	const headerRows = 3
-	return max(1, m.contentH-headerRows)
+	// search row + blank (2) + table header block (3) + blank + preview (7).
+	const reserved = 12
+	return max(1, m.contentH-reserved)
 }
 
 const searchPrefix = "Search:   / "
