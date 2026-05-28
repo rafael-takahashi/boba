@@ -60,6 +60,10 @@ func (m dashboardModel) Update(msg tea.Msg) (dashboardModel, tea.Cmd) {
 	case contentSizeMsg:
 		m.contentH = msg.height
 		m.contentW = msg.width
+	case entryGramsEditedMsg:
+		if msg.index >= 0 && msg.index < len(m.entries) {
+			m.entries[msg.index] = rescaleEntry(m.entries[msg.index], msg.grams)
+		}
 	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "left":
@@ -71,6 +75,13 @@ func (m dashboardModel) Update(msg tea.Msg) (dashboardModel, tea.Cmd) {
 		case "t":
 			m.viewedDate = time.Now()
 			return m, func() tea.Msg { return dateChangedMsg{date: m.viewedDate} }
+		case "ctrl+e":
+			if m.cursor < 0 || m.cursor >= len(m.entries) {
+				return m, nil
+			}
+			e := m.entries[m.cursor]
+			modal := newEditGramsModal(m.cursor, e.food, e.grams)
+			return m, func() tea.Msg { return openModalMsg{modal: modal} }
 		case "down", "j":
 			if m.cursor < len(m.entries)-1 {
 				m.cursor++
@@ -210,6 +221,26 @@ func (m dashboardModel) renderEntries() string {
 	rows = append(rows, totalRow)
 
 	return lg.JoinVertical(lg.Left, rows...)
+}
+
+// rescaleEntry sets e's grams to newGrams and scales its calorie/macro totals
+// proportionally (old × newGrams / oldGrams). A zero old grams can't be scaled,
+// so only the grams value is updated. int64 math avoids overflow before the cast
+// back to Tenths (int).
+func rescaleEntry(e stubEntry, newGrams units.Tenths) stubEntry {
+	if e.grams <= 0 {
+		e.grams = newGrams
+		return e
+	}
+	scale := func(v units.Tenths) units.Tenths {
+		return units.Tenths(int64(v) * int64(newGrams) / int64(e.grams))
+	}
+	e.calories = scale(e.calories)
+	e.protein = scale(e.protein)
+	e.carbs = scale(e.carbs)
+	e.fat = scale(e.fat)
+	e.grams = newGrams
+	return e
 }
 
 type macroTotals struct {
