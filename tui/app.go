@@ -144,8 +144,12 @@ func (a App) View() tea.View {
 
 	c := a.activeChrome()
 	chromeRow := renderChromeRow(innerW, c)
+	// Pad content to exactly innerH rows so the box height — and therefore the
+	// hints row's screen position — stays constant regardless of which view is
+	// active or how many rows it has.
 	content := lg.JoinVertical(lg.Left, chromeRow, "", a.activeView())
-	boxed := bodyBorderStyle.Width(max(a.width, 1)).Height(innerH).Render(content)
+	content = lg.Place(innerW, innerH, lg.Left, lg.Top, content)
+	boxed := bodyBorderStyle.Width(max(a.width, 1)).Render(content)
 
 	parts := []string{boxed, "", hints}
 	full := lg.JoinVertical(lg.Left, parts...)

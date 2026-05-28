@@ -21,9 +21,6 @@ type foodModel struct {
 	visibleFoods []food.Food
 	cursor       int
 	windowStart  int
-	width        int
-	height       int
-	contentW     int
 	contentH     int
 	searchQuery  string
 	form         *foodFormModel
@@ -64,11 +61,7 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 	}
 
 	switch msg := msg.(type) {
-	case tea.WindowSizeMsg:
-		m.width = msg.Width
-		m.height = msg.Height
 	case contentSizeMsg:
-		m.contentW = msg.width
 		m.contentH = msg.height
 	case foodsLoadedMsg:
 		m.allFoods = msg.foods
@@ -240,7 +233,6 @@ func (m foodModel) renderEntries() string {
 }
 
 func (m foodModel) windowSize() int {
-	// Internal chrome above the data list: search row + blank + table header.
 	const headerRows = 3
 	return max(1, m.contentH-headerRows)
 }

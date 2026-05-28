@@ -24,9 +24,6 @@ type stubEntry struct {
 type dashboardModel struct {
 	viewedDate  time.Time
 	targets     config.Targets
-	width       int
-	height      int
-	contentW    int
 	contentH    int
 	entries     []stubEntry
 	cursor      int
@@ -59,11 +56,7 @@ func (m dashboardModel) Init() tea.Cmd { return nil }
 
 func (m dashboardModel) Update(msg tea.Msg) (dashboardModel, tea.Cmd) {
 	switch msg := msg.(type) {
-	case tea.WindowSizeMsg:
-		m.width = msg.Width
-		m.height = msg.Height
 	case contentSizeMsg:
-		m.contentW = msg.width
 		m.contentH = msg.height
 	case tea.KeyPressMsg:
 		switch msg.String() {
