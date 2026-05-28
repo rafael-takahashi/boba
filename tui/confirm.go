@@ -34,26 +34,33 @@ func (m Confirm) Update(msg tea.Msg) (Modal, tea.Cmd) {
 }
 
 func (m Confirm) View() string {
+	hintLabel := formHintLabelStyle.Background(colorPanelBg)
 	body := lg.JoinHorizontal(
 		lg.Top,
 		confirmWarnIcon.Render("! "),
 		confirmPrompt.Render(m.Prompt),
-		"   ",
+		panelFillStyle.Render("   "),
 		confirmItem.Render(m.ItemName),
-		"  ",
+		panelFillStyle.Render("  "),
 		confirmQ.Render("?"),
 	)
 	hints := lg.JoinHorizontal(
 		lg.Top,
 		confirmYKey.Render(" y "),
-		"  ",
-		formHintLabelStyle.Render("yes"),
-		"     ",
+		panelFillStyle.Render("  "),
+		hintLabel.Render("yes"),
+		panelFillStyle.Render("     "),
 		confirmNKey.Render(" n "),
-		"  ",
-		formHintLabelStyle.Render("no / esc"),
+		panelFillStyle.Render("  "),
+		hintLabel.Render("no / esc"),
 	)
-	return modalDangerStyle.Render(lg.JoinVertical(lg.Left, body, "", hints))
+	w := max(lg.Width(body), lg.Width(hints))
+	row := panelFillStyle.Width(w)
+	return modalDangerStyle.Render(lg.JoinVertical(lg.Left,
+		row.Render(body),
+		row.Render(""),
+		row.Render(hints),
+	))
 }
 
 func (m Confirm) Keybindings() []KeyHint {

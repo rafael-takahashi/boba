@@ -17,6 +17,7 @@ var (
 	colorBarBg   = lg.Color("#3a3327")
 	colorTermBg  = lg.Color("#19150f") // single flat background paint
 	colorSelBg   = lg.Color("#2b2217")
+	colorPanelBg = lg.Color("#1f1a13") // modal/overlay surface
 )
 
 var (
@@ -84,17 +85,18 @@ var (
 	modalPanelStyle = lg.NewStyle().
 			Border(lg.RoundedBorder()).
 			BorderForeground(colorBorder).
-			Background(lg.Color("#1f1a13")).
+			Background(colorPanelBg).
 			Padding(1, 3)
 	modalDangerStyle = lg.NewStyle().
 				Border(lg.RoundedBorder()).
 				BorderForeground(colorRed).
-				Background(lg.Color("#1f1a13")).
+				Background(colorPanelBg).
 				Padding(1, 3)
-	confirmWarnIcon = lg.NewStyle().Foreground(colorRed).Bold(true)
-	confirmPrompt   = lg.NewStyle().Foreground(colorCream).Bold(true)
-	confirmItem     = lg.NewStyle().Foreground(colorCream).Bold(true)
-	confirmQ        = lg.NewStyle().Foreground(colorFgMute)
+	panelFillStyle  = lg.NewStyle().Background(colorPanelBg)
+	confirmWarnIcon = lg.NewStyle().Foreground(colorRed).Bold(true).Background(colorPanelBg)
+	confirmPrompt   = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorPanelBg)
+	confirmItem     = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorPanelBg)
+	confirmQ        = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
 	confirmYKey     = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorRed).Padding(0, 1)
 	confirmNKey     = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorFgFaint).Padding(0, 1)
 
@@ -102,11 +104,12 @@ var (
 	quickMatchBox = lg.NewStyle().
 			Border(lg.NormalBorder()).
 			BorderForeground(colorBorder).
+			Background(colorPanelBg).
 			Padding(0, 1)
-	quickSelRow   = lg.NewStyle().Foreground(colorCream).Bold(true)
-	quickRow      = lg.NewStyle().Foreground(colorFgDim)
-	quickRowKcal  = lg.NewStyle().Foreground(colorAmber)
-	quickRowMuted = lg.NewStyle().Foreground(colorFgMute)
+	quickSelRow   = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorPanelBg)
+	quickRow      = lg.NewStyle().Foreground(colorFgDim).Background(colorPanelBg)
+	quickRowKcal  = lg.NewStyle().Foreground(colorAmber).Background(colorPanelBg)
+	quickRowMuted = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
 
 	// OFF Import (Screen 07)
 	offHeaderText   = lg.NewStyle().Foreground(colorCream).Bold(true)
