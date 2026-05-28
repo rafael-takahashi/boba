@@ -25,6 +25,7 @@ type dashboardModel struct {
 	viewedDate  time.Time
 	targets     config.Targets
 	contentH    int
+	contentW    int
 	entries     []stubEntry
 	cursor      int
 	windowStart int
@@ -58,6 +59,7 @@ func (m dashboardModel) Update(msg tea.Msg) (dashboardModel, tea.Cmd) {
 	switch msg := msg.(type) {
 	case contentSizeMsg:
 		m.contentH = msg.height
+		m.contentW = msg.width
 	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "left":
@@ -95,9 +97,6 @@ func (m dashboardModel) View() string {
 		{label: "Fat", current: totals.fat, target: m.targets.Fat, unit: units.Gram, color: colorFat},
 	})
 
-	entriesHeader := dashSectionTitle.Render("entries ") +
-		dashRowMuted.Render(fmt.Sprintf("· %d today", len(m.entries)))
-
 	entries := m.renderEntries()
 
 	remaining := dashRowMuted.Render("remaining today  ·  ") +
@@ -115,12 +114,24 @@ func (m dashboardModel) View() string {
 		"",
 		bars,
 		"",
-		entriesHeader,
+		m.renderEntriesHeader(),
 		"",
 		entries,
 		"",
 		remaining,
 	)
+}
+
+// renderEntriesHeader draws the labeled rule that separates the macro bars from
+// the entries table: "─ entries · N today ────…" filling the content width, the
+// same pattern as food.go's preview header.
+func (m dashboardModel) renderEntriesHeader() string {
+	label := dashSectionTitle.Render("entries") +
+		dashRowMuted.Render(fmt.Sprintf(" · %d today", len(m.entries)))
+	width := max(m.contentW, 20)
+	dashes := max(width-lg.Width(label)-3, 0)
+	return entrySepStyle.Render("─ ") + label +
+		entrySepStyle.Render(" "+strings.Repeat("─", dashes))
 }
 
 func (m dashboardModel) renderEntries() string {
@@ -132,6 +143,9 @@ func (m dashboardModel) renderEntries() string {
 		wCarbs   = 11
 		wFat     = 10
 	)
+
+	const sepWidth = wTime + wFood + wKcal + wProtein + wCarbs + wFat
+	rule := "  " + entrySepStyle.Render(strings.Repeat("─", sepWidth))
 
 	header := lg.JoinHorizontal(lg.Top,
 		"  ",
@@ -147,8 +161,8 @@ func (m dashboardModel) renderEntries() string {
 	end := min(start+m.windowSize(), len(m.entries))
 	visible := m.entries[start:end]
 
-	rows := make([]string, 0, len(visible)+3)
-	rows = append(rows, header)
+	rows := make([]string, 0, len(visible)+5)
+	rows = append(rows, rule, header, rule)
 	for i, e := range visible {
 		timeStr := e.when.Format("15:04")
 		kcal := e.calories.ToStringWithUnit(units.Kcal)
@@ -181,8 +195,7 @@ func (m dashboardModel) renderEntries() string {
 		rows = append(rows, row)
 	}
 
-	sepWidth := wTime + wFood + wKcal + wProtein + wCarbs + wFat
-	rows = append(rows, "  "+entrySepStyle.Render(strings.Repeat("─", sepWidth)))
+	rows = append(rows, rule)
 
 	totals := m.totals()
 	rightTotal := entryTotalValue.Align(lg.Right)
@@ -234,8 +247,8 @@ func (m dashboardModel) Cursor() *tea.Cursor { return nil }
 func (m dashboardModel) windowSize() int {
 	// Internal chrome above + below the data list:
 	//   macroTitle (1) + blank (1) + bars (4) + blank (1) +
-	//   entriesHeader (1) + blank (1) + table header (1) +
+	//   entries rule (1) + blank (1) + table rule/header/rule (3) +
 	//   separator (1) + total row (1) + blank (1) + remaining (1).
-	const internalChrome = 14
+	const internalChrome = 16
 	return max(1, m.contentH-internalChrome)
 }
