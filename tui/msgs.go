@@ -8,10 +8,13 @@ import "github.com/rafael-takahashi/boba/food"
 type backToDashboardMsg struct{}
 type backToFoodsMsg struct{}
 
-// foodPickedMsg is emitted by Quick-Add step 1 once a food is selected.
-// Wiring step 2 (grams entry) is left as follow-up work.
-type foodPickedMsg struct {
-	food food.Food
+// contentSizeMsg carries the usable inner content area for child views — the
+// space inside the bordered box, below chrome. App computes this from the raw
+// terminal size and broadcasts it so views can size their windowed lists
+// without re-deriving the layout math.
+type contentSizeMsg struct {
+	width  int
+	height int
 }
 
 // foodDeleteRequestedMsg is emitted by the generic confirm modal when the user

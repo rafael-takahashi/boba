@@ -21,7 +21,7 @@ func (m Confirm) Update(msg tea.Msg) (Modal, tea.Cmd) {
 		return m, nil
 	}
 	switch k.String() {
-	case "y", "Y":
+	case "y", "Y", "enter":
 		confirmed := m.OnConfirm
 		return m, tea.Batch(
 			func() tea.Msg { return confirmed },

@@ -26,6 +26,8 @@ type dashboardModel struct {
 	targets     config.Targets
 	width       int
 	height      int
+	contentW    int
+	contentH    int
 	entries     []stubEntry
 	cursor      int
 	windowStart int
@@ -60,6 +62,9 @@ func (m dashboardModel) Update(msg tea.Msg) (dashboardModel, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
+	case contentSizeMsg:
+		m.contentW = msg.width
+		m.contentH = msg.height
 	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "left":
@@ -234,5 +239,10 @@ func (m dashboardModel) Keybindings() []KeyHint {
 func (m dashboardModel) Cursor() *tea.Cursor { return nil }
 
 func (m dashboardModel) windowSize() int {
-	return max(1, m.height-20)
+	// Internal chrome above + below the data list:
+	//   macroTitle (1) + blank (1) + bars (4) + blank (1) +
+	//   entriesHeader (1) + blank (1) + table header (1) +
+	//   separator (1) + total row (1) + blank (1) + remaining (1).
+	const internalChrome = 14
+	return max(1, m.contentH-internalChrome)
 }

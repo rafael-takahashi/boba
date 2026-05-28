@@ -15,6 +15,16 @@ const (
 	ViewImportOFF
 )
 
+// Layout constants shared by app.View and the child-view content-size math.
+// belowH = blank + hints row beneath the bordered box.
+// borderH = top + bottom border of the body box.
+// chromeH = chrome row + blank row drawn inside the box, above the active view.
+const (
+	belowH  = 2
+	borderH = 2
+	chromeH = 2
+)
+
 type App struct {
 	current       ViewID
 	previous      ViewID // for esc-back from ImportOFF
@@ -53,6 +63,14 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.dashboard, _ = a.dashboard.Update(ws)
 		a.foods, _ = a.foods.Update(ws)
 		a.importOFF, _ = a.importOFF.Update(ws)
+
+		cs := contentSizeMsg{
+			width:  max(a.width-6, 1),
+			height: max(a.height-belowH-borderH-chromeH, 1),
+		}
+		a.dashboard, _ = a.dashboard.Update(cs)
+		a.foods, _ = a.foods.Update(cs)
+		a.importOFF, _ = a.importOFF.Update(cs)
 		return a, nil
 	}
 
@@ -121,9 +139,8 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (a App) View() tea.View {
 	hints := "  " + renderHints(a.activeKeybindings())
 
-	belowH := 2
 	innerW := max(a.width-6, 1)
-	innerH := max(a.height-belowH, 1)
+	innerH := max(a.height-belowH-borderH, 1)
 
 	c := a.activeChrome()
 	chromeRow := renderChromeRow(innerW, c)

@@ -13,6 +13,8 @@ import (
 	"github.com/rafael-takahashi/boba/units"
 )
 
+const maxSearchLength = 64
+
 type foodModel struct {
 	store        *db.Store
 	allFoods     []food.Food
@@ -21,6 +23,8 @@ type foodModel struct {
 	windowStart  int
 	width        int
 	height       int
+	contentW     int
+	contentH     int
 	searchQuery  string
 	form         *foodFormModel
 	loadErr      error
@@ -63,6 +67,9 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
+	case contentSizeMsg:
+		m.contentW = msg.width
+		m.contentH = msg.height
 	case foodsLoadedMsg:
 		m.allFoods = msg.foods
 		m.loadErr = msg.err
@@ -123,6 +130,9 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 			}
 			return m, nil
 		default:
+			if len(m.searchQuery) > maxSearchLength {
+				return m, nil
+			}
 			s := msg.String()
 			if s == "space" {
 				m.searchQuery += " "
@@ -230,7 +240,9 @@ func (m foodModel) renderEntries() string {
 }
 
 func (m foodModel) windowSize() int {
-	return max(1, m.height-8)
+	// Internal chrome above the data list: search row + blank + table header.
+	const headerRows = 3
+	return max(1, m.contentH-headerRows)
 }
 
 const searchPrefix = "Search:   / "

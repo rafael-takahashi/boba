@@ -61,7 +61,6 @@ var (
 	dashSectionTitle = lg.NewStyle().Foreground(colorFgDim).Bold(true)
 	dashSummaryValue = lg.NewStyle().Foreground(colorCream).Bold(true)
 	dashSummaryLabel = lg.NewStyle().Foreground(colorFgDim)
-	dashCursorStyle  = lg.NewStyle().Foreground(colorAmber).Bold(true)
 	dashRowMuted     = lg.NewStyle().Foreground(colorFgMute)
 
 	// Entries table (hand-rendered for cursor + selected row + total row).
@@ -99,17 +98,6 @@ var (
 	confirmQ        = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
 	confirmYKey     = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorRed).Padding(0, 1)
 	confirmNKey     = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorFgFaint).Padding(0, 1)
-
-	// Quick-Add overlay
-	quickMatchBox = lg.NewStyle().
-			Border(lg.NormalBorder()).
-			BorderForeground(colorBorder).
-			Background(colorPanelBg).
-			Padding(0, 1)
-	quickSelRow   = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorPanelBg)
-	quickRow      = lg.NewStyle().Foreground(colorFgDim).Background(colorPanelBg)
-	quickRowKcal  = lg.NewStyle().Foreground(colorAmber).Background(colorPanelBg)
-	quickRowMuted = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
 
 	// OFF Import (Screen 07)
 	offHeaderText   = lg.NewStyle().Foreground(colorCream).Bold(true)
