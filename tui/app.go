@@ -115,7 +115,10 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.modal = newHelpModal(a.helpTitle(), a.activeKeybindings())
 			return a, a.modal.Init()
 		case "ctrl+a":
-			// TODO:
+			if a.current == ViewDashboard {
+				a.modal = newAddEntryModal()
+				return a, a.modal.Init()
+			}
 		case "ctrl+f":
 			if a.current == ViewDashboard {
 				a.current = ViewFoods

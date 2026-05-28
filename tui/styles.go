@@ -139,4 +139,34 @@ var (
 	helpKeyStyle   = lg.NewStyle().Foreground(colorCream).Bold(true)
 	helpLabelStyle = lg.NewStyle().Foreground(colorFgDim)
 	helpTitleStyle = lg.NewStyle().Foreground(colorAmber).Bold(true)
+
+	// Add-entry modal (food pick step). Every segment carries the panel/selection
+	// background so it composes correctly inside the centered overlay.
+	addModalBox   = lg.NewStyle().Foreground(colorFgFaint).Background(colorPanelBg) // border glyphs
+	addModalTitle = lg.NewStyle().Foreground(colorFgDim).Background(colorPanelBg)   // "N matches"
+	addBarSel     = lg.NewStyle().Foreground(colorAmber).Bold(true).Background(colorPanelBg)
+	addPanelFill  = lg.NewStyle().Background(colorPanelBg)
+
+	addRowName = lg.NewStyle().Foreground(colorFg).Background(colorPanelBg)
+	addRowDesc = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
+	addRowKcal = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
+
+	addSelCursor = lg.NewStyle().Foreground(colorAmber).Bold(true).Background(colorSelBg)
+	addSelName   = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorSelBg)
+	addSelDesc   = lg.NewStyle().Foreground(colorFgDim).Background(colorSelBg)
+	addSelKcal   = lg.NewStyle().Foreground(colorAmber).Bold(true).Background(colorSelBg)
+
+	addCrumbDim    = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
+	addCrumbSep    = lg.NewStyle().Foreground(colorAmber).Bold(true).Background(colorPanelBg)
+	addCrumbActive = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorPanelBg)
+
+	addSelLabel   = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
+	addSelValName = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorPanelBg)
+	addDot        = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
+	addSelKcalVal = lg.NewStyle().Foreground(colorAmber).Bold(true).Background(colorPanelBg)
+	addMacroVal   = lg.NewStyle().Foreground(colorFgDim).Background(colorPanelBg)
+
+	addKeyNeutral = lg.NewStyle().Foreground(colorCream).Background(colorFgFaint).Bold(true)
+	addKeyPrimary = lg.NewStyle().Foreground(lg.Color("#1a1208")).Background(colorAmber).Bold(true)
+	addHintLabel  = lg.NewStyle().Foreground(colorFgDim).Background(colorPanelBg)
 )
