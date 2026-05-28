@@ -156,7 +156,7 @@ Displayed on launch. Shows:
 | `d` | Delete selected entry (with confirm) |
 | `e` | Edit selected entry |
 | `f` | Open food database view |
-| `↑/↓` or `j/k` | Navigate entry list |
+| `↑/↓` | Navigate entry list |
 | `t` | Jump to a different date |
 | `q` / `Ctrl+C` | Quit |
 

@@ -29,7 +29,7 @@ Grouped by the spec's milestones. Each task is sized for roughly an evening of w
 ## M3 — Entries + Quick-Add
 
 - [ ] **sqlc entries queries.** `db/query/entries.sql`: list-for-date (joined with foods), insert, update, delete. Generate code. List query returns food name + macros so views don't join in Go.
-- [ ] **Quick-Add overlay step 1 (food search).** `tui/log_entry.go` — a modal model. Bubbles `textinput`. Live fuzzy match against foods, top result selected, j/k or ↑/↓ moves, enter → step 2. Esc dismisses.
+- [ ] **Quick-Add overlay step 1 (food search).** `tui/log_entry.go` — a modal model. Bubbles `textinput`. Live fuzzy match against foods, top result selected, ↑/↓ moves, enter → step 2. Esc dismisses.
 - [ ] **Quick-Add overlay step 2 (grams) + save.** Second `textinput` (numeric). Enter saves entry via `tea.Cmd`, emits `entrySavedMsg`, dismisses overlay. Root sees the save and triggers dashboard reload. Esc returns to step 1.
 - [ ] **Edit/Delete entry from dashboard.** `e` opens Quick-Add prefilled with selected entry. `d` opens confirm; on yes deletes via `tea.Cmd` and reloads. Re-uses the same Quick-Add modal.
 

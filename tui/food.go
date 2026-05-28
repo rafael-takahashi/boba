@@ -30,8 +30,6 @@ type foodsLoadedMsg struct {
 	err   error
 }
 
-type backToDashboardMsg struct{}
-
 func newFoodModel(store *db.Store) foodModel {
 	cols := []table.Column{
 		{Title: "Name", Width: 30},
@@ -42,8 +40,23 @@ func newFoodModel(store *db.Store) foodModel {
 	}
 
 	t := table.New(table.WithColumns(cols), table.WithFocused(true), table.WithHeight(15))
+	t.SetStyles(foodTableStyles())
 
 	return foodModel{store: store, table: t}
+}
+
+func foodTableStyles() table.Styles {
+	s := table.DefaultStyles()
+	s.Header = s.Header.
+		Foreground(colorFgDim).
+		Bold(true).
+		BorderForeground(colorFgFaint)
+	s.Selected = s.Selected.
+		Foreground(colorCream).
+		Background(colorSelBg).
+		Bold(true)
+	s.Cell = s.Cell.Foreground(colorFgDim)
+	return s
 }
 
 func (m foodModel) Init() tea.Cmd {
@@ -73,11 +86,22 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.table.SetWidth(msg.Width)
-		m.table.SetHeight(msg.Height - 2)
+		m.table.SetHeight(msg.Height - 6)
 	case foodsLoadedMsg:
 		m.allFoods = msg.foods
 		m.loadErr = msg.err
 		m.refresh()
+	case foodDeleteRequestedMsg:
+		// Backend-wired: call DeleteFood and reload.
+		id := msg.id
+		store := m.store
+		return m, func() tea.Msg {
+			if err := store.DeleteFood(context.Background(), id); err != nil {
+				return errMsg{err: err}
+			}
+			rows, err := store.ListFoods(context.Background())
+			return foodsLoadedMsg{foods: rows, err: err}
+		}
 	case tea.KeyMsg:
 		if m.isSearching {
 			switch msg.String() {
@@ -102,11 +126,11 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 			return m, nil
 		}
 		switch msg.String() {
-		case "a":
+		case "ctrl+a":
 			form := newFoodForm(m.store, nil)
 			m.form = &form
 			return m, m.form.Init()
-		case "e":
+		case "ctrl+e":
 			cursor := m.table.Cursor()
 			if cursor < 0 || cursor >= len(m.visibleFoods) {
 				return m, nil
@@ -115,10 +139,23 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 			form := newFoodForm(m.store, &selected)
 			m.form = &form
 			return m, m.form.Init()
-		case "d":
-			// DELETE
+		case "ctrl+d":
+			cursor := m.table.Cursor()
+			if cursor < 0 || cursor >= len(m.visibleFoods) {
+				return m, nil
+			}
+			selected := m.visibleFoods[cursor]
+			confirm := Confirm{
+				Prompt:    "Delete food",
+				ItemName:  selected.Name,
+				OnConfirm: foodDeleteRequestedMsg{id: selected.ID, name: selected.Name},
+			}
+			return m, func() tea.Msg { return openModalMsg{modal: confirm} }
 		case "/":
 			m.isSearching = true
+			return m, nil
+		case "s":
+			// TODO: sort cycling (name ↑/↓, kcal ↑/↓). Hint shown for design parity.
 			return m, nil
 		case "esc":
 			return m, func() tea.Msg { return backToDashboardMsg{} }
@@ -138,19 +175,45 @@ func (m foodModel) View() string {
 		return fmt.Sprintf("error loading foods: %v", m.loadErr)
 	}
 	if len(m.allFoods) == 0 {
-		return "No foods yet."
+		return lg.JoinVertical(lg.Left,
+			dashRowMuted.Render("No foods yet."),
+			"",
+			renderHints(m.Keybindings()),
+		)
 	}
-	searchRow := ""
-	if m.isSearching {
-		searchRow =
-			searchLabelStyle.Render("Search:") + " " +
-				searchPromptStyle.Render("/") + " " +
-				searchQueryStyle.Render(m.searchQuery)
-	}
-	return lg.JoinVertical(lg.Left, searchRow, m.table.View())
+
+	searchRow := m.renderSearchRow()
+
+	return lg.JoinVertical(lg.Left,
+		searchRow,
+		m.table.View(),
+	)
 }
 
-const searchPrefix = "Search: / "
+func (m foodModel) renderSearchRow() string {
+	count := searchCountStyle.Render(fmt.Sprintf("· %d items", len(m.allFoods)))
+	if m.isSearching || m.searchQuery != "" {
+		count = searchCountStyle.Render(fmt.Sprintf("filtered · %d / %d", len(m.visibleFoods), len(m.allFoods)))
+	}
+	if !m.isSearching && m.searchQuery == "" {
+		return lg.JoinHorizontal(lg.Top,
+			searchLabelStyle.Render("Search:"), "  ",
+			searchPromptStyle.Render("/"), " ",
+			searchCountStyle.Render("(press / to filter)"),
+			"   ",
+			count,
+		)
+	}
+	return lg.JoinHorizontal(lg.Top,
+		searchLabelStyle.Render("Search:"), "  ",
+		searchPromptStyle.Render("/"), " ",
+		searchQueryStyle.Render(m.searchQuery),
+		"   ",
+		count,
+	)
+}
+
+const searchPrefix = "Search:   / "
 
 func (m foodModel) Cursor() *tea.Cursor {
 	if m.form != nil {
@@ -163,14 +226,29 @@ func (m foodModel) Cursor() *tea.Cursor {
 	return tea.NewCursor(x, 0)
 }
 
-func (m foodModel) Status() Status {
+func (m foodModel) Chrome() Chrome {
 	if m.form != nil {
-		if m.form.original == nil {
-			return Status{Mode: "INSERT", Left: "foods › new"}
-		}
-		return Status{Mode: "INSERT", Left: "foods › " + m.form.original.Name + " › edit"}
+		return m.form.Chrome()
 	}
-	return Status{Mode: "FOODS", Left: fmt.Sprintf("%d foods", len(m.allFoods))}
+	left := chromeTitleStyle.Render("Foods") +
+		chromeBorderStyle.Render(" · ") +
+		chromeSubtitleStyle.Render("local library")
+	right := chromeRightStyle.Render(fmt.Sprintf("%d items", len(m.allFoods)))
+	return Chrome{Left: left, Right: right}
+}
+
+func (m foodModel) Keybindings() []KeyHint {
+	if m.form != nil {
+		return m.form.Keybindings()
+	}
+	return []KeyHint{
+		{Key: "ctrl+a", Label: "add", Primary: true},
+		{Key: "ctrl+e", Label: "edit"},
+		{Key: "ctrl+d", Label: "delete"},
+		{Key: "/", Label: "search"},
+		{Key: "↑/↓", Label: "move"},
+		{Key: "esc", Label: "back"},
+	}
 }
 
 func (m foodModel) loadFoods() tea.Cmd {

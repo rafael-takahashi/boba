@@ -91,6 +91,8 @@ func (m foodFormModel) Update(msg tea.Msg) (foodFormModel, tea.Cmd) {
 			return m, cmd
 		case "esc":
 			return m, dismissFormCmd
+		case "ctrl+o":
+			return m, func() tea.Msg { return openImportRequestedMsg{} }
 		case "enter":
 			if m.isValid() {
 				return m, m.saveCmd()
@@ -118,13 +120,6 @@ func (m foodFormModel) Update(msg tea.Msg) (foodFormModel, tea.Cmd) {
 }
 
 func (m foodFormModel) View() string {
-	var title string
-	if m.original == nil {
-		title = formTitleStyle.Render("New food") + formSubtitleStyle.Render(" · macros per 100g")
-	} else {
-		title = formTitleStyle.Render("Edit food") + formSubtitleStyle.Render(" · "+m.original.Name)
-	}
-
 	sep := formBreadcrumbSep.Render(" › ")
 	var crumbs string
 	if m.original == nil {
@@ -154,20 +149,7 @@ func (m foodFormModel) View() string {
 
 	decimalHint := formStaticHintStyle.Render("numerics · up to 1 decimal place")
 
-	saveStyle := formHintActiveStyle
-	if !m.isValid() {
-		saveStyle = formHintDisabledStyle
-	}
-	hint := strings.Join([]string{
-		formHintKeyStyle.Render("[tab]") + " " + formHintLabelStyle.Render("next"),
-		formHintKeyStyle.Render("[shift-tab]") + " " + formHintLabelStyle.Render("prev"),
-		saveStyle.Render("[⏎]") + " " + saveStyle.Render("save"),
-		formHintKeyStyle.Render("[esc]") + " " + formHintLabelStyle.Render("cancel"),
-	}, "   ")
-
 	parts := []string{
-		title,
-		"",
 		crumbs,
 		"",
 		name,
@@ -181,9 +163,33 @@ func (m foodFormModel) View() string {
 	if m.saveErr != nil {
 		parts = append(parts, "", formErrorStyle.Render(fmt.Sprintf("save failed: %s", m.saveErr.Error())))
 	}
-	parts = append(parts, "", hint)
 
 	return lg.JoinVertical(lg.Left, parts...)
+}
+
+func (m foodFormModel) Chrome() Chrome {
+	if m.original == nil {
+		left := chromeTitleStyle.Render("New food") +
+			chromeBorderStyle.Render(" · ") +
+			chromeSubtitleStyle.Render("macros per 100g")
+		right := chromeRightStyle.Render("esc to cancel")
+		return Chrome{Left: left, Right: right}
+	}
+	left := chromeTitleStyle.Render("Edit food") +
+		chromeBorderStyle.Render(" · ") +
+		chromeSubtitleStyle.Render(m.original.Name)
+	right := chromeRightStyle.Render(fmt.Sprintf("id #%d", m.original.ID))
+	return Chrome{Left: left, Right: right}
+}
+
+func (m foodFormModel) Keybindings() []KeyHint {
+	return []KeyHint{
+		{Key: "tab", Label: "next field"},
+		{Key: "shift-tab", Label: "prev field"},
+		{Key: "⏎", Label: "save", Primary: true},
+		{Key: "ctrl-o", Label: "import from open food facts", Primary: true},
+		{Key: "esc", Label: "cancel"},
+	}
 }
 
 func (m foodFormModel) Cursor() *tea.Cursor {
