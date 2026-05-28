@@ -22,12 +22,13 @@ type stubEntry struct {
 }
 
 type dashboardModel struct {
-	viewedDate time.Time
-	targets    config.Targets
-	width      int
-	height     int
-	entries    []stubEntry
-	cursor     int
+	viewedDate  time.Time
+	targets     config.Targets
+	width       int
+	height      int
+	entries     []stubEntry
+	cursor      int
+	windowStart int
 }
 
 // dateChangedMsg is emitted on h/l/t for a future entries store to listen on.
@@ -73,10 +74,12 @@ func (m dashboardModel) Update(msg tea.Msg) (dashboardModel, tea.Cmd) {
 		case "down", "j":
 			if m.cursor < len(m.entries)-1 {
 				m.cursor++
+				m.windowStart = windowStart(m.cursor, m.windowStart, m.windowSize())
 			}
 		case "up", "k":
 			if m.cursor > 0 {
 				m.cursor--
+				m.windowStart = windowStart(m.cursor, m.windowStart, m.windowSize())
 			}
 		}
 	}
@@ -122,53 +125,48 @@ func (m dashboardModel) View() string {
 	)
 }
 
-// renderEntries lays out the entries table with: column headers · rows ·
-// faint separator · total row. The selected row gets the design's amber-
-// cursor + cream-on-selbg styling.
 func (m dashboardModel) renderEntries() string {
 	const (
 		wTime    = 7
 		wFood    = 26
-		wKcal    = 8
-		wProtein = 9
-		wCarbs   = 9
-		wFat     = 8
+		wKcal    = 12
+		wProtein = 11
+		wCarbs   = 11
+		wFat     = 10
 	)
 
 	header := lg.JoinHorizontal(lg.Top,
 		"  ",
 		entryHeaderStyle.Width(wTime).Render("time"),
 		entryHeaderStyle.Width(wFood).Render("food"),
-		entryHeaderStyle.Width(wKcal).Render("kcal"),
-		entryHeaderStyle.Width(wProtein).Render("protein"),
-		entryHeaderStyle.Width(wCarbs).Render("carbs"),
-		entryHeaderStyle.Width(wFat).Render("fat"),
+		entryHeaderStyle.Align(lg.Right).Width(wKcal).Render("calories"),
+		entryHeaderStyle.Align(lg.Right).Width(wProtein).Render("protein"),
+		entryHeaderStyle.Align(lg.Right).Width(wCarbs).Render("carbs"),
+		entryHeaderStyle.Align(lg.Right).Width(wFat).Render("fat"),
 	)
 
-	const maxVisible = 10
-	visible := m.entries
-	if len(visible) > maxVisible {
-		visible = visible[:maxVisible]
-	}
+	start := m.windowStart
+	end := min(start+m.windowSize(), len(m.entries))
+	visible := m.entries[start:end]
 
 	rows := make([]string, 0, len(visible)+3)
 	rows = append(rows, header)
 	for i, e := range visible {
 		timeStr := e.when.Format("15:04")
-		kcal := e.calories.ToString()
-		pro := e.protein.ToString() + " g"
-		car := e.carbs.ToString() + " g"
-		fat := e.fat.ToString() + " g"
+		kcal := e.calories.ToStringWithUnit(units.Kcal)
+		pro := e.protein.ToStringWithUnit(units.Gram)
+		car := e.carbs.ToStringWithUnit(units.Gram)
+		fat := e.fat.ToStringWithUnit(units.Gram)
 
-		if i == m.cursor {
+		if start+i == m.cursor {
 			row := lg.JoinHorizontal(lg.Top,
 				entrySelCursor.Render("│▸"),
 				entrySelCellStyle.Width(wTime).Render(timeStr),
 				entrySelNameStyle.Width(wFood).Render(e.food),
-				entrySelCellStyle.Width(wKcal).Render(kcal),
-				entrySelCellStyle.Width(wProtein).Render(pro),
-				entrySelCellStyle.Width(wCarbs).Render(car),
-				entrySelCellStyle.Width(wFat).Render(fat),
+				entrySelCellStyle.Align(lg.Right).Width(wKcal).Render(kcal),
+				entrySelCellStyle.Align(lg.Right).Width(wProtein).Render(pro),
+				entrySelCellStyle.Align(lg.Right).Width(wCarbs).Render(car),
+				entrySelCellStyle.Align(lg.Right).Width(wFat).Render(fat),
 			)
 			rows = append(rows, row)
 			continue
@@ -177,10 +175,10 @@ func (m dashboardModel) renderEntries() string {
 			"  ",
 			entryRowMuteStyle.Width(wTime).Render(timeStr),
 			entryRowStyle.Width(wFood).Render(e.food),
-			entryRowStyle.Width(wKcal).Render(kcal),
-			entryRowStyle.Width(wProtein).Render(pro),
-			entryRowStyle.Width(wCarbs).Render(car),
-			entryRowStyle.Width(wFat).Render(fat),
+			entryRowStyle.Align(lg.Right).Width(wKcal).Render(kcal),
+			entryRowStyle.Align(lg.Right).Width(wProtein).Render(pro),
+			entryRowStyle.Align(lg.Right).Width(wCarbs).Render(car),
+			entryRowStyle.Align(lg.Right).Width(wFat).Render(fat),
 		)
 		rows = append(rows, row)
 	}
@@ -189,13 +187,14 @@ func (m dashboardModel) renderEntries() string {
 	rows = append(rows, "  "+entrySepStyle.Render(strings.Repeat("─", sepWidth)))
 
 	totals := m.totals()
+	rightTotal := entryTotalValue.Align(lg.Right)
 	totalRow := lg.JoinHorizontal(lg.Top,
 		"  ",
 		entryTotalLabel.Width(wTime+wFood).Render("total"),
-		entryTotalValue.Width(wKcal).Render(totals.calories.ToString()),
-		entryTotalValue.Width(wProtein).Render(totals.protein.ToString()+" g"),
-		entryTotalValue.Width(wCarbs).Render(totals.carbs.ToString()+" g"),
-		entryTotalValue.Width(wFat).Render(totals.fat.ToString()+" g"),
+		rightTotal.Width(wKcal).Render(totals.calories.ToStringWithUnit(units.Kcal)),
+		rightTotal.Width(wProtein).Render(totals.protein.ToStringWithUnit(units.Gram)),
+		rightTotal.Width(wCarbs).Render(totals.carbs.ToStringWithUnit(units.Gram)),
+		rightTotal.Width(wFat).Render(totals.fat.ToStringWithUnit(units.Gram)),
 	)
 	rows = append(rows, totalRow)
 
@@ -233,3 +232,7 @@ func (m dashboardModel) Keybindings() []KeyHint {
 }
 
 func (m dashboardModel) Cursor() *tea.Cursor { return nil }
+
+func (m dashboardModel) windowSize() int {
+	return max(1, m.height-20)
+}

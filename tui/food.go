@@ -6,7 +6,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"charm.land/bubbles/v2/table"
 	tea "charm.land/bubbletea/v2"
 	lg "charm.land/lipgloss/v2"
 	"github.com/rafael-takahashi/boba/db"
@@ -18,8 +17,10 @@ type foodModel struct {
 	store        *db.Store
 	allFoods     []food.Food
 	visibleFoods []food.Food
-	table        table.Model
-	isSearching  bool
+	cursor       int
+	windowStart  int
+	width        int
+	height       int
 	searchQuery  string
 	form         *foodFormModel
 	loadErr      error
@@ -31,32 +32,7 @@ type foodsLoadedMsg struct {
 }
 
 func newFoodModel(store *db.Store) foodModel {
-	cols := []table.Column{
-		{Title: "Name", Width: 30},
-		{Title: "Calories", Width: 20},
-		{Title: "Protein", Width: 20},
-		{Title: "Carbs", Width: 20},
-		{Title: "Fat", Width: 20},
-	}
-
-	t := table.New(table.WithColumns(cols), table.WithFocused(true), table.WithHeight(15))
-	t.SetStyles(foodTableStyles())
-
-	return foodModel{store: store, table: t}
-}
-
-func foodTableStyles() table.Styles {
-	s := table.DefaultStyles()
-	s.Header = s.Header.
-		Foreground(colorFgDim).
-		Bold(true).
-		BorderForeground(colorFgFaint)
-	s.Selected = s.Selected.
-		Foreground(colorCream).
-		Background(colorSelBg).
-		Bold(true)
-	s.Cell = s.Cell.Foreground(colorFgDim)
-	return s
+	return foodModel{store: store}
 }
 
 func (m foodModel) Init() tea.Cmd {
@@ -85,14 +61,13 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		m.table.SetWidth(msg.Width)
-		m.table.SetHeight(msg.Height - 6)
+		m.width = msg.Width
+		m.height = msg.Height
 	case foodsLoadedMsg:
 		m.allFoods = msg.foods
 		m.loadErr = msg.err
 		m.refresh()
 	case foodDeleteRequestedMsg:
-		// Backend-wired: call DeleteFood and reload.
 		id := msg.id
 		store := m.store
 		return m, func() tea.Msg {
@@ -103,68 +78,64 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 			return foodsLoadedMsg{foods: rows, err: err}
 		}
 	case tea.KeyMsg:
-		if m.isSearching {
-			switch msg.String() {
-			case "esc", "enter":
-				m.isSearching = false
-			case "backspace":
-				if len(m.searchQuery) > 0 {
-					m.searchQuery = m.searchQuery[:len(m.searchQuery)-1]
-					m.refresh()
-				}
-			default:
-				s := msg.String()
-				if utf8.RuneCountInString(s) == 1 {
-					m.searchQuery += s
-				} else if s == "space" {
-					m.searchQuery += " "
-				} else {
-					return m, nil
-				}
-				m.refresh()
-			}
-			return m, nil
-		}
 		switch msg.String() {
 		case "ctrl+a":
 			form := newFoodForm(m.store, nil)
 			m.form = &form
 			return m, m.form.Init()
 		case "ctrl+e":
-			cursor := m.table.Cursor()
-			if cursor < 0 || cursor >= len(m.visibleFoods) {
+			if m.cursor < 0 || m.cursor >= len(m.visibleFoods) {
 				return m, nil
 			}
-			selected := m.visibleFoods[cursor]
+			selected := m.visibleFoods[m.cursor]
 			form := newFoodForm(m.store, &selected)
 			m.form = &form
 			return m, m.form.Init()
 		case "ctrl+d":
-			cursor := m.table.Cursor()
-			if cursor < 0 || cursor >= len(m.visibleFoods) {
+			if m.cursor < 0 || m.cursor >= len(m.visibleFoods) {
 				return m, nil
 			}
-			selected := m.visibleFoods[cursor]
+			selected := m.visibleFoods[m.cursor]
 			confirm := Confirm{
 				Prompt:    "Delete food",
 				ItemName:  selected.Name,
 				OnConfirm: foodDeleteRequestedMsg{id: selected.ID, name: selected.Name},
 			}
 			return m, func() tea.Msg { return openModalMsg{modal: confirm} }
-		case "/":
-			m.isSearching = true
-			return m, nil
-		case "s":
-			// TODO: sort cycling (name ↑/↓, kcal ↑/↓). Hint shown for design parity.
-			return m, nil
 		case "esc":
 			return m, func() tea.Msg { return backToDashboardMsg{} }
+		case "up":
+			if m.cursor > 0 {
+				m.cursor--
+				m.windowStart = windowStart(m.cursor, m.windowStart, m.windowSize())
+			}
+			return m, nil
+		case "down":
+			if m.cursor < len(m.visibleFoods)-1 {
+				m.cursor++
+				m.windowStart = windowStart(m.cursor, m.windowStart, m.windowSize())
+			}
+			return m, nil
+		case "backspace":
+			if len(m.searchQuery) > 0 {
+				m.searchQuery = m.searchQuery[:len(m.searchQuery)-1]
+				m.refresh()
+			}
+			return m, nil
+		default:
+			s := msg.String()
+			if s == "space" {
+				m.searchQuery += " "
+				m.refresh()
+			} else if utf8.RuneCountInString(s) == 1 {
+				m.searchQuery += s
+				m.refresh()
+			}
+			return m, nil
 		}
 	}
 
-	var cmd tea.Cmd
-	m.table, cmd = m.table.Update(msg)
-	return m, cmd
+	return m, nil
 }
 
 func (m foodModel) View() string {
@@ -175,34 +146,20 @@ func (m foodModel) View() string {
 		return fmt.Sprintf("error loading foods: %v", m.loadErr)
 	}
 	if len(m.allFoods) == 0 {
-		return lg.JoinVertical(lg.Left,
-			dashRowMuted.Render("No foods yet."),
-			"",
-			renderHints(m.Keybindings()),
-		)
+		return dashRowMuted.Render("No foods yet.")
 	}
 
-	searchRow := m.renderSearchRow()
-
 	return lg.JoinVertical(lg.Left,
-		searchRow,
-		m.table.View(),
+		m.renderSearchRow(),
+		"",
+		m.renderEntries(),
 	)
 }
 
 func (m foodModel) renderSearchRow() string {
 	count := searchCountStyle.Render(fmt.Sprintf("· %d items", len(m.allFoods)))
-	if m.isSearching || m.searchQuery != "" {
+	if m.searchQuery != "" {
 		count = searchCountStyle.Render(fmt.Sprintf("filtered · %d / %d", len(m.visibleFoods), len(m.allFoods)))
-	}
-	if !m.isSearching && m.searchQuery == "" {
-		return lg.JoinHorizontal(lg.Top,
-			searchLabelStyle.Render("Search:"), "  ",
-			searchPromptStyle.Render("/"), " ",
-			searchCountStyle.Render("(press / to filter)"),
-			"   ",
-			count,
-		)
 	}
 	return lg.JoinHorizontal(lg.Top,
 		searchLabelStyle.Render("Search:"), "  ",
@@ -213,17 +170,77 @@ func (m foodModel) renderSearchRow() string {
 	)
 }
 
+func (m foodModel) renderEntries() string {
+	const (
+		wName = 30
+		wKcal = 17
+		wPro  = 13
+		wCar  = 13
+		wFat  = 12
+	)
+
+	header := lg.JoinHorizontal(lg.Top,
+		"  ",
+		entryHeaderStyle.Width(wName).Render("name"),
+		entryHeaderStyle.Align(lg.Right).Width(wKcal).Render("calories"),
+		entryHeaderStyle.Align(lg.Right).Width(wPro).Render("protein"),
+		entryHeaderStyle.Align(lg.Right).Width(wCar).Render("carbs"),
+		entryHeaderStyle.Align(lg.Right).Width(wFat).Render("fat"),
+	)
+
+	if len(m.visibleFoods) == 0 {
+		return header
+	}
+
+	start := m.windowStart
+	end := min(start+m.windowSize(), len(m.visibleFoods))
+	visible := m.visibleFoods[start:end]
+
+	rows := make([]string, 0, len(visible)+1)
+	rows = append(rows, header)
+	for i, f := range visible {
+		cal := f.Calories.ToStringWithUnit(units.Kcal)
+		pro := f.Protein.ToStringWithUnit(units.Gram)
+		car := f.Carbs.ToStringWithUnit(units.Gram)
+		fat := f.Fat.ToStringWithUnit(units.Gram)
+
+		if start+i == m.cursor {
+			row := lg.JoinHorizontal(lg.Top,
+				entrySelCursor.Render("│▸"),
+				entrySelNameStyle.Width(wName).Render(f.Name),
+				entrySelCellStyle.Align(lg.Right).Width(wKcal).Render(cal),
+				entrySelCellStyle.Align(lg.Right).Width(wPro).Render(pro),
+				entrySelCellStyle.Align(lg.Right).Width(wCar).Render(car),
+				entrySelCellStyle.Align(lg.Right).Width(wFat).Render(fat),
+			)
+			rows = append(rows, row)
+			continue
+		}
+		row := lg.JoinHorizontal(lg.Top,
+			"  ",
+			entryRowStyle.Width(wName).Render(f.Name),
+			entryRowStyle.Align(lg.Right).Width(wKcal).Render(cal),
+			entryRowStyle.Align(lg.Right).Width(wPro).Render(pro),
+			entryRowStyle.Align(lg.Right).Width(wCar).Render(car),
+			entryRowStyle.Align(lg.Right).Width(wFat).Render(fat),
+		)
+		rows = append(rows, row)
+	}
+	return lg.JoinVertical(lg.Left, rows...)
+}
+
+func (m foodModel) windowSize() int {
+	return max(1, m.height-8)
+}
+
 const searchPrefix = "Search:   / "
 
 func (m foodModel) Cursor() *tea.Cursor {
 	if m.form != nil {
 		return m.form.Cursor()
 	}
-	if !m.isSearching {
-		return nil
-	}
-	x := lg.Width(searchPrefix) + lg.Width(m.searchQuery)
-	return tea.NewCursor(x, 0)
+	x := lg.Width(searchPrefix) + lg.Width(m.searchQuery) - 1
+	return tea.NewCursor(3+x, 3)
 }
 
 func (m foodModel) Chrome() Chrome {
@@ -242,10 +259,9 @@ func (m foodModel) Keybindings() []KeyHint {
 		return m.form.Keybindings()
 	}
 	return []KeyHint{
-		{Key: "ctrl+a", Label: "add", Primary: true},
+		{Key: "ctrl+a", Label: "add"},
 		{Key: "ctrl+e", Label: "edit"},
 		{Key: "ctrl+d", Label: "delete"},
-		{Key: "/", Label: "search"},
 		{Key: "↑/↓", Label: "move"},
 		{Key: "esc", Label: "back"},
 	}
@@ -274,34 +290,6 @@ func (m *foodModel) refresh() {
 	}
 
 	m.visibleFoods = filtered
-	m.table.SetRows(toRows(filtered))
-}
-
-func toRows(foods []food.Food) []table.Row {
-	cals := padWidth(foods, func(f food.Food) units.Tenths { return f.Calories })
-	pro := padWidth(foods, func(f food.Food) units.Tenths { return f.Protein })
-	car := padWidth(foods, func(f food.Food) units.Tenths { return f.Carbs })
-	fat := padWidth(foods, func(f food.Food) units.Tenths { return f.Fat })
-
-	rows := make([]table.Row, len(foods))
-	for i, f := range foods {
-		rows[i] = table.Row{
-			f.Name,
-			fmt.Sprintf("%*s %s", cals, f.Calories.ToString(), units.Kcal),
-			fmt.Sprintf("%*s %s", pro, f.Protein.ToString(), units.Gram),
-			fmt.Sprintf("%*s %s", car, f.Carbs.ToString(), units.Gram),
-			fmt.Sprintf("%*s %s", fat, f.Fat.ToString(), units.Gram),
-		}
-	}
-	return rows
-}
-
-func padWidth(foods []food.Food, pick func(food.Food) units.Tenths) int {
-	w := 0
-	for _, f := range foods {
-		if n := len(pick(f).ToString()); n > w {
-			w = n
-		}
-	}
-	return w
+	m.cursor = 0
+	m.windowStart = 0
 }

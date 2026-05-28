@@ -25,8 +25,6 @@ var (
 	// Chrome (top bar above the body)
 	chromeBorderStyle   = lg.NewStyle().Foreground(colorBorder)
 	chromeBrandStyle    = lg.NewStyle().Foreground(colorAmber).Bold(true)
-	chromeDotStyle      = lg.NewStyle().Foreground(colorCream)
-	chromeTaglineStyle  = lg.NewStyle().Foreground(colorFgMute).Italic(true)
 	chromeTitleStyle    = lg.NewStyle().Foreground(colorCream).Bold(true)
 	chromeSubtitleStyle = lg.NewStyle().Foreground(colorFgDim)
 	chromeRightStyle    = lg.NewStyle().Foreground(colorFgDim)

@@ -7,20 +7,16 @@ import (
 	lg "charm.land/lipgloss/v2"
 )
 
-// KeyHint is a single key/label pair shown in the help overlay and footer hints.
 type KeyHint struct {
 	Key     string
 	Label   string
-	Primary bool // styled in amber if true
+	Primary bool
 }
 
-// Keybinder is implemented by views that want their keys listed in the help
-// overlay.
 type Keybinder interface {
 	Keybindings() []KeyHint
 }
 
-// helpModal lists the current view's keybindings. Any key dismisses.
 type helpModal struct {
 	title string
 	hints []KeyHint
@@ -57,9 +53,6 @@ func (m helpModal) View() string {
 	return modalPanelStyle.Render(lg.JoinVertical(lg.Left, rows...))
 }
 
-// renderHints lays out a horizontal row of `[chip] label` pairs used as the
-// footer hint bar inside each view. Primary hints get an amber chip; others
-// a neutral chip.
 func renderHints(hints []KeyHint) string {
 	parts := make([]string, 0, len(hints))
 	for _, h := range hints {

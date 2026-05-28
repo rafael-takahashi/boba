@@ -12,9 +12,6 @@ import (
 	"github.com/rafael-takahashi/boba/food"
 )
 
-// quickAddModal: fuzzy-search a food from the local DB. Step 1 of the
-// quick-add flow. Step 2 (grams entry) is intentionally left for follow-up;
-// `enter` emits foodPickedMsg and dismisses.
 type quickAddModal struct {
 	store    *db.Store
 	input    textinput.Model
@@ -166,4 +163,3 @@ func (m quickAddModal) Keybindings() []KeyHint {
 		{Key: "esc", Label: "cancel"},
 	}
 }
-

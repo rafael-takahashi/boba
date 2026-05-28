@@ -48,7 +48,6 @@ func (a App) Init() tea.Cmd {
 }
 
 func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	// Resize: broadcast to every child so layouts stay current.
 	if ws, ok := msg.(tea.WindowSizeMsg); ok {
 		a.width, a.height = ws.Width, ws.Height
 		a.dashboard, _ = a.dashboard.Update(ws)
@@ -57,13 +56,11 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, nil
 	}
 
-	// Async error surface
 	if e, ok := msg.(errMsg); ok {
 		a.lastErr = e.err
 		return a, nil
 	}
 
-	// Navigation / modal-control messages handled at root.
 	switch m := msg.(type) {
 	case backToDashboardMsg:
 		a.current = ViewDashboard
@@ -83,16 +80,13 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, nil
 	}
 
-	// Active modal owns input.
 	if a.modal != nil {
 		var cmd tea.Cmd
 		a.modal, cmd = a.modal.Update(msg)
 		return a, cmd
 	}
 
-	// Global keys (no modal active).
 	if k, ok := msg.(tea.KeyMsg); ok {
-		// Any keypress clears a pending error banner.
 		if a.lastErr != nil {
 			a.lastErr = nil
 		}
@@ -115,7 +109,6 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 
-	// Route to active view.
 	var cmd tea.Cmd
 	switch a.current {
 	case ViewDashboard:
@@ -130,12 +123,8 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (a App) View() tea.View {
 	hints := "  " + renderHints(a.activeKeybindings())
-	errLine := a.errorLine()
 
-	belowH := 2 // blank line + hints
-	if errLine != "" {
-		belowH++
-	}
+	belowH := 2
 	innerW := max(a.width-6, 1)
 	innerH := max(a.height-belowH, 1)
 
@@ -145,9 +134,6 @@ func (a App) View() tea.View {
 	boxed := bodyBorderStyle.Width(max(a.width, 1)).Height(innerH).Render(content)
 
 	parts := []string{boxed, "", hints}
-	if errLine != "" {
-		parts = append(parts, errLine)
-	}
 	full := lg.JoinVertical(lg.Left, parts...)
 
 	var v tea.View

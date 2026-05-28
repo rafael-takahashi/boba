@@ -18,6 +18,10 @@ func (t Tenths) ToString() string {
 	return fmt.Sprintf("%d.%d", t/10, r)
 }
 
+func (t Tenths) ToStringWithUnit(u Unit) string {
+	return fmt.Sprintf("%s %s", t.ToString(), u)
+}
+
 func ParseTenths(s string) (Tenths, error) {
 	if s == "" {
 		return 0, fmt.Errorf("empty value")

@@ -9,7 +9,6 @@ import (
 	"github.com/rafael-takahashi/boba/units"
 )
 
-// macroRowInput is one row of the dashboard's macro section.
 type macroRowInput struct {
 	label   string
 	current units.Tenths
@@ -18,14 +17,10 @@ type macroRowInput struct {
 	color   color.Color
 }
 
-// renderMacroBars renders the four rows as a single block with column-aligned
-// bars, value text and percentage. Values are right-aligned within a uniform
-// values column; bars all end at the same x position.
 func renderMacroBars(rows []macroRowInput) string {
 	const labelW = 10
 	const barW = 64
 
-	// Pre-compute right-aligned value strings so we can find the column width.
 	values := make([]string, len(rows))
 	maxV := 0
 	for i, r := range rows {
@@ -49,7 +44,6 @@ func renderMacroBars(rows []macroRowInput) string {
 		empty := macroBarEmpty.Render(strings.Repeat("░", emptyN))
 
 		label := macroLabelStyle.Render(r.label)
-		// Right-align the value string to maxV cells.
 		valPadded := strings.Repeat(" ", maxV-lg.Width(values[i])) + values[i]
 		val := macroValueStyle.Render(valPadded)
 		perc := macroPercentStyle.Render(fmt.Sprintf("%3d%%", pct))
