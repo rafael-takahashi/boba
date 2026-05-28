@@ -20,8 +20,6 @@ var (
 )
 
 var (
-	errorLineStyle = lg.NewStyle().Background(lg.Color("#2a1410")).Foreground(colorRed).Bold(true).Padding(0, 1)
-
 	// Chrome (top bar above the body)
 	chromeBorderStyle   = lg.NewStyle().Foreground(colorBorder)
 	chromeBrandStyle    = lg.NewStyle().Foreground(colorAmber).Bold(true)
