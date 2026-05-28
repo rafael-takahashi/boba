@@ -156,9 +156,15 @@ var (
 	addSelDesc   = lg.NewStyle().Foreground(colorFgDim).Background(colorSelBg)
 	addSelKcal   = lg.NewStyle().Foreground(colorAmber).Bold(true).Background(colorSelBg)
 
-	addCrumbDim    = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
-	addCrumbSep    = lg.NewStyle().Foreground(colorAmber).Bold(true).Background(colorPanelBg)
-	addCrumbActive = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorPanelBg)
+	// Title + search row + grams input (panel-bg variants of the foods search).
+	addTitle        = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorPanelBg)
+	addSearchLabel  = lg.NewStyle().Foreground(colorFgDim).Background(colorPanelBg)
+	addSearchPrompt = lg.NewStyle().Foreground(colorAmber).Bold(true).Background(colorPanelBg)
+	addSearchQuery  = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorPanelBg)
+	addSearchCount  = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
+	addGramsLabel   = lg.NewStyle().Foreground(colorFgDim).Background(colorPanelBg)
+	addGramsValue   = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorPanelBg)
+	addCaret        = lg.NewStyle().Foreground(colorPanelBg).Background(colorCream)
 
 	addSelLabel   = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
 	addSelValName = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorPanelBg)
