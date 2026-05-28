@@ -234,8 +234,8 @@ func (m dashboardModel) Chrome() Chrome {
 func (m dashboardModel) Keybindings() []KeyHint {
 	return []KeyHint{
 		{Key: "ctrl+a", Label: "add"},
-		{Key: "ctrl+d", Label: "delete"},
 		{Key: "ctrl+e", Label: "edit"},
+		{Key: "ctrl+d", Label: "delete"},
 		{Key: "ctrl+f", Label: "foods"},
 		{Key: "↑/↓", Label: "move"},
 		{Key: "←→", Label: "date"},
