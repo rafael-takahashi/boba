@@ -40,18 +40,6 @@ func (s *Store) GetFood(ctx context.Context, id int64) (domain.Food, error) {
 	return foodToDomain(r), nil
 }
 
-func (s *Store) SearchFoods(ctx context.Context, query string) ([]domain.Food, error) {
-	rows, err := s.q.SearchFoods(ctx, query)
-	if err != nil {
-		return nil, fmt.Errorf("searching foods: %w", err)
-	}
-	out := make([]domain.Food, len(rows))
-	for i, r := range rows {
-		out[i] = foodToDomain(r)
-	}
-	return out, nil
-}
-
 func (s *Store) InsertFood(ctx context.Context, f domain.Food) error {
 	if err := s.q.InsertFood(ctx, sqlc.InsertFoodParams{
 		Name:     f.Name,

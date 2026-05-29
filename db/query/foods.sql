@@ -4,9 +4,6 @@ SELECT * FROM foods ORDER BY name;
 -- name: GetFood :one
 SELECT * FROM foods WHERE id = ?;
 
--- name: SearchFoods :many
-SELECT * FROM foods WHERE name LIKE '%' || CAST(sqlc.arg(query) AS TEXT) || '%';
-
 -- name: InsertFood :exec
 INSERT INTO foods (name, calories, protein, carbs, fat) VALUES (?, ?, ?, ?, ?);
 

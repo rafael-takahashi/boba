@@ -93,40 +93,6 @@ func (q *Queries) ListFoods(ctx context.Context) ([]Food, error) {
 	return items, nil
 }
 
-const searchFoods = `-- name: SearchFoods :many
-SELECT id, name, calories, protein, carbs, fat FROM foods WHERE name LIKE '%' || CAST(?1 AS TEXT) || '%'
-`
-
-func (q *Queries) SearchFoods(ctx context.Context, query string) ([]Food, error) {
-	rows, err := q.db.QueryContext(ctx, searchFoods, query)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Food
-	for rows.Next() {
-		var i Food
-		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.Calories,
-			&i.Protein,
-			&i.Carbs,
-			&i.Fat,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const updateFood = `-- name: UpdateFood :exec
 UPDATE foods SET name = ?, calories = ?, protein = ?, carbs = ?, fat = ?
 WHERE id = ?
