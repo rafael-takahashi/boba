@@ -15,6 +15,7 @@ import (
 
 type entryStore interface {
 	ListEntries(ctx context.Context, from, to time.Time) ([]domain.Entry, error)
+	UpdateEntry(ctx context.Context, id int64, grams units.Tenths) error
 	DeleteEntry(ctx context.Context, id int64) error
 }
 
@@ -30,12 +31,8 @@ type dashboardModel struct {
 	loadErr     error
 }
 
-// dateChangedMsg is emitted on left/right/t; the dashboard reloads the day's
-// entries when it sees one.
 type dateChangedMsg struct{ date time.Time }
 
-// entriesLoadedMsg carries the result of a ListEntries call — the initial load,
-// a date change, or a reload after delete.
 type entriesLoadedMsg struct {
 	entries []domain.Entry
 	err     error
@@ -49,9 +46,6 @@ func newDashboard(store entryStore, targets config.Targets) dashboardModel {
 	}
 }
 
-// dayBounds returns the half-open range [00:00, next 00:00) for t's calendar day
-// in t's own location, matching the exclusive upper bound (created_at < ?) in
-// ListEntries so every instant of the day is counted exactly once.
 func dayBounds(t time.Time) (from, to time.Time) {
 	y, mo, d := t.Date()
 	from = time.Date(y, mo, d, 0, 0, 0, 0, t.Location())
@@ -89,8 +83,6 @@ func (m dashboardModel) Update(msg tea.Msg) (dashboardModel, tea.Cmd) {
 		from, to := dayBounds(m.viewedDate)
 		store := m.store
 		return m, func() tea.Msg {
-			// Reload regardless so the list reflects reality; a failed delete
-			// leaves the row in place and surfaces its error inline.
 			derr := store.DeleteEntry(context.Background(), id)
 			entries, lerr := store.ListEntries(context.Background(), from, to)
 			err := lerr
@@ -101,10 +93,6 @@ func (m dashboardModel) Update(msg tea.Msg) (dashboardModel, tea.Cmd) {
 				err = fmt.Errorf("deleting entry: %w", derr)
 			}
 			return entriesLoadedMsg{entries: entries, err: err}
-		}
-	case entryGramsEditedMsg:
-		if msg.index >= 0 && msg.index < len(m.entries) {
-			m.entries[msg.index].Grams = msg.grams
 		}
 	case tea.KeyPressMsg:
 		switch msg.String() {
@@ -122,7 +110,7 @@ func (m dashboardModel) Update(msg tea.Msg) (dashboardModel, tea.Cmd) {
 				return m, nil
 			}
 			e := m.entries[m.cursor]
-			modal := newEditGramsModal(m.cursor, e.Food.Name, e.Grams)
+			modal := newEditGramsModal(m.store, e.ID, e.Food.Name, e.Grams)
 			return m, func() tea.Msg { return openModalMsg{modal: modal} }
 		case "ctrl+d":
 			if m.cursor < 0 || m.cursor >= len(m.entries) {
@@ -159,11 +147,6 @@ func (m dashboardModel) View() string {
 	return m.frame(m.renderEntries(visible, start))
 }
 
-// frame wraps the fixed dashboard chrome (macro bars, headers, totals line)
-// around a rendered entries table. Calling it with an empty table —
-// m.renderEntries(nil, 0) — yields the fixed-chrome height that windowSize
-// measures against, so the scroll window can never drift out of sync with the
-// rows actually drawn here.
 func (m dashboardModel) frame(table string) string {
 	macroTitle := dashSectionTitle.Render("today's macros")
 
@@ -255,7 +238,7 @@ func (m dashboardModel) renderEntries(visible []domain.Entry, start int) string 
 			row := lg.JoinHorizontal(lg.Top,
 				entrySelCursor.Render("│▸"),
 				entrySelCellStyle.Width(wTime).Render(timeStr),
-				entrySelNameStyle.Width(wFood).Render(e.Food.Name),
+				entrySelNameStyle.Width(wFood).Render(e.Food.Name+", "+e.Grams.ToStringWithUnit(units.Gram)),
 				entrySelCellStyle.Align(lg.Right).Width(wKcal).Render(kcal),
 				entrySelCellStyle.Align(lg.Right).Width(wProtein).Render(pro),
 				entrySelCellStyle.Align(lg.Right).Width(wCarbs).Render(car),
@@ -267,7 +250,7 @@ func (m dashboardModel) renderEntries(visible []domain.Entry, start int) string 
 		row := lg.JoinHorizontal(lg.Top,
 			"  ",
 			entryRowMuteStyle.Width(wTime).Render(timeStr),
-			entryRowStyle.Width(wFood).Render(e.Food.Name),
+			entryRowStyle.Width(wFood).Render(e.Food.Name+", "+e.Grams.ToStringWithUnit(units.Gram)),
 			entryRowStyle.Align(lg.Right).Width(wKcal).Render(kcal),
 			entryRowStyle.Align(lg.Right).Width(wProtein).Render(pro),
 			entryRowStyle.Align(lg.Right).Width(wCarbs).Render(car),
@@ -293,10 +276,6 @@ func (m dashboardModel) renderEntries(visible []domain.Entry, start int) string 
 	return lg.JoinVertical(lg.Left, rows...)
 }
 
-// entryTotals scales a food's per-100g calories/macros by the entry's grams.
-// Food values are per-100g (tenths) and grams is in tenths of a gram, so the
-// divisor is 1000: ÷10 to recover real grams, ÷100 for the per-100g basis.
-// int64 math avoids overflow before the cast back to Tenths (int).
 func entryTotals(e domain.Entry) macroTotals {
 	scale := func(per100 units.Tenths) units.Tenths {
 		return units.Tenths(int64(per100) * int64(e.Grams) / 1000)
@@ -342,10 +321,6 @@ func (m dashboardModel) Keybindings() []KeyHint {
 
 func (m dashboardModel) Cursor() *tea.Cursor { return nil }
 
-// windowSize is the number of entry rows that fit in the scroll window. It's
-// derived by measuring the rendered fixed chrome (everything but the data rows)
-// and subtracting from the content height, so adding or removing a chrome row
-// can't silently desync the window the way a hand-counted constant would.
 func (m dashboardModel) windowSize() int {
 	chromeH := lg.Height(m.frame(m.renderEntries(nil, 0)))
 	return max(1, m.contentH-chromeH)

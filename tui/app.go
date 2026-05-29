@@ -114,6 +114,15 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, cmd
 		}
 		return a, nil
+	case entrySavedMsg:
+		if m.err == nil {
+			a.modal = nil
+			return a, a.dashboard.loadEntries()
+		}
+		if a.modal != nil {
+			a.modal, _ = a.modal.Update(m)
+		}
+		return a, nil
 	case openImportRequestedMsg:
 		a.previous = a.current
 		a.current = ViewImportOFF
@@ -141,7 +150,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, a.modal.Init()
 		case "ctrl+a":
 			if a.current == ViewDashboard {
-				a.modal = newAddEntryModal()
+				a.modal = newAddEntryModal(a.store)
 				return a, a.modal.Init()
 			}
 		case "ctrl+f":

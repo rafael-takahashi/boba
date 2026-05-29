@@ -108,9 +108,11 @@ Two tiers of messages:
   `backFromImportMsg`, `openModalMsg`, `contentSizeMsg`, `openFoodFormMsg`,
   `openImportRequestedMsg`, `importedFoodMsg`, …). These cross the App boundary.
 - **View-local** live in the view's own file (`foodsLoadedMsg` in `food.go`,
-  `entryGramsEditedMsg` in `edit_entry.go`, `dateChangedMsg` in `dashboard.go`).
-  `dismissFormMsg`/`foodSavedMsg` are declared in `food_form.go` but consumed by
-  `App` (it owns the form's lifecycle), so they straddle the line.
+  `entriesLoadedMsg`/`dateChangedMsg` in `dashboard.go`).
+  `dismissFormMsg`/`foodSavedMsg` (declared in `food_form.go`) and
+  `entrySavedMsg` (declared in `add_entry.go`, also fired by `edit_entry.go`'s
+  update) are consumed by `App` — it owns the modal/form lifecycle, so they
+  straddle the line.
 
 Convention: message types are **unexported structs**, named `<thing><verb>Msg`.
 

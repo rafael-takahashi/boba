@@ -170,4 +170,8 @@ var (
 	addDot        = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
 	addSelKcalVal = lg.NewStyle().Foreground(colorAmber).Bold(true).Background(colorPanelBg)
 	addMacroVal   = lg.NewStyle().Foreground(colorFgDim).Background(colorPanelBg)
+
+	// addErrStyle is formErrorStyle with the panel background, for the failed-
+	// load / failed-insert notice rendered inside the add-entry overlay.
+	addErrStyle = lg.NewStyle().Foreground(colorRed).Bold(true).Background(colorPanelBg)
 )

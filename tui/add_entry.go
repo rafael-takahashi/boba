@@ -1,75 +1,92 @@
 package tui
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 	lg "charm.land/lipgloss/v2"
+	"github.com/rafael-takahashi/boba/domain"
+	"github.com/rafael-takahashi/boba/units"
 )
 
-// addEntryModal is the "add entry" overlay (ctrl+a from the dashboard).
+type entryCreator interface {
+	ListFoods(ctx context.Context) ([]domain.Food, error)
+	InsertEntry(ctx context.Context, foodID int64, grams units.Tenths) error
+}
+
+// entrySavedMsg is the result of an InsertEntry. App dismisses the modal and
+// reloads the dashboard on success, or routes it back here to show the error.
+type entrySavedMsg struct {
+	err error
+}
+
 type addEntryModal struct {
-	catalog      []pickMatch
-	matches      []pickMatch
+	store        entryCreator
+	catalog      []domain.Food
+	matches      []domain.Food
 	query        string
 	cursor       int
+	windowStart  int
 	grams        string
 	gramsFocused bool
+	loadErr      error
+	saveErr      error
 }
 
-// pickMatch is one row of the match list plus the per-100g facts shown on the
-// "selected:" line. p/c/f are pre-formatted (they carry decimals).
-type pickMatch struct {
-	name string
-	kcal int
-	p    string
-	c    string
-	f    string
-}
-
-// Inner list-box geometry. innerW is the width between the box's vertical
-// borders; the column widths below sum to it.
+// List-box geometry. Set the column widths; pickInnerW (the body width between
+// the box's │ borders) is their sum, so the box can never drift out of square —
+// to widen the names, just bump pickColName.
 const (
-	pickInnerW   = 54
-	pickColCur   = 2
-	pickColName  = 19
-	pickColKcal  = 11
-	pickColGap   = 2
-	pickColMacro = 18
-	pickColPad   = 2
+	pickColCur   = 4
+	pickColName  = 30
+	pickColKcal  = 22
+	pickColGap   = 4
+	pickColMacro = 30
+	pickColPad   = 4
+	pickInnerW   = pickColCur + pickColName + pickColKcal + pickColGap + pickColMacro + pickColPad
+
 	pickGramsMax = 6
+	pickMaxRows  = 8
 )
 
-func newAddEntryModal() addEntryModal {
-	catalog := []pickMatch{
-		{name: "Rice, white", kcal: 130, p: "2.7", c: "28", f: "0.3"},
-		{name: "Rice, brown", kcal: 111, p: "2.6", c: "23", f: "0.9"},
-		{name: "Rice cakes", kcal: 35, p: "0.8", c: "7", f: "0.3"},
-		{name: "Oats, rolled", kcal: 379, p: "13.2", c: "67", f: "6.5"},
-		{name: "Chicken breast", kcal: 120, p: "22.5", c: "0", f: "2.6"},
-		{name: "Greek yogurt", kcal: 73, p: "10", c: "4", f: "2"},
-		{name: "Banana", kcal: 89, p: "1.1", c: "23", f: "0.3"},
-		{name: "Almonds", kcal: 579, p: "21", c: "22", f: "49"},
-	}
-	return addEntryModal{
-		catalog: catalog,
-		matches: catalog,
+func newAddEntryModal(store entryCreator) addEntryModal {
+	return addEntryModal{store: store}
+}
+
+func (m addEntryModal) loadFoods() tea.Cmd {
+	return func() tea.Msg {
+		rows, err := m.store.ListFoods(context.Background())
+		if err != nil {
+			err = fmt.Errorf("loading foods: %w", err)
+		}
+		return foodsLoadedMsg{foods: rows, err: err}
 	}
 }
 
-func (m addEntryModal) Init() tea.Cmd { return nil }
+func (m addEntryModal) Init() tea.Cmd {
+	return m.loadFoods()
+}
 
 func (m addEntryModal) Update(msg tea.Msg) (Modal, tea.Cmd) {
-	k, ok := msg.(tea.KeyPressMsg)
-	if !ok {
+	switch msg := msg.(type) {
+	case foodsLoadedMsg:
+		m.catalog = msg.foods
+		m.loadErr = msg.err
+		m.refresh()
 		return m, nil
+	case entrySavedMsg:
+		m.saveErr = msg.err
+		return m, nil
+	case tea.KeyPressMsg:
+		if m.gramsFocused {
+			return m.updateGrams(msg)
+		}
+		return m.updateSearch(msg)
 	}
-	if m.gramsFocused {
-		return m.updateGrams(k)
-	}
-	return m.updateSearch(k)
+	return m, nil
 }
 
 func (m addEntryModal) updateSearch(k tea.KeyPressMsg) (Modal, tea.Cmd) {
@@ -84,10 +101,12 @@ func (m addEntryModal) updateSearch(k tea.KeyPressMsg) (Modal, tea.Cmd) {
 		if m.cursor > 0 {
 			m.cursor--
 		}
+		m.windowStart = windowStart(m.cursor, m.windowStart, pickMaxRows)
 	case "down":
 		if m.cursor < len(m.matches)-1 {
 			m.cursor++
 		}
+		m.windowStart = windowStart(m.cursor, m.windowStart, pickMaxRows)
 	case "backspace":
 		if len(m.query) > 0 {
 			m.query = m.query[:len(m.query)-1]
@@ -113,8 +132,16 @@ func (m addEntryModal) updateGrams(k tea.KeyPressMsg) (Modal, tea.Cmd) {
 	case "esc":
 		return m, DismissModal()
 	case "enter":
-		// Persistence is wired later; for now a completed add just closes.
-		return m, DismissModal()
+		if len(m.matches) == 0 || m.cursor < 0 || m.cursor >= len(m.matches) {
+			return m, nil
+		}
+		// Refuse empty or zero grams — nothing to record, and a zero entry is
+		// meaningless. Same rule as the edit-grams modal.
+		g, err := units.ParseTenths(m.grams)
+		if err != nil || g <= 0 {
+			return m, nil
+		}
+		return m, m.insertCmd(m.matches[m.cursor].ID, g)
 	case "tab", "shift+tab":
 		m.gramsFocused = false
 	case "backspace":
@@ -135,20 +162,28 @@ func (m addEntryModal) updateGrams(k tea.KeyPressMsg) (Modal, tea.Cmd) {
 	return m, nil
 }
 
+func (m addEntryModal) insertCmd(foodID int64, grams units.Tenths) tea.Cmd {
+	store := m.store
+	return func() tea.Msg {
+		return entrySavedMsg{err: store.InsertEntry(context.Background(), foodID, grams)}
+	}
+}
+
 func (m *addEntryModal) refresh() {
 	q := strings.ToLower(m.query)
 	if q == "" {
 		m.matches = m.catalog
 	} else {
-		var filtered []pickMatch
+		var filtered []domain.Food
 		for _, mt := range m.catalog {
-			if strings.Contains(strings.ToLower(mt.name), q) {
+			if strings.Contains(strings.ToLower(mt.Name), q) {
 				filtered = append(filtered, mt)
 			}
 		}
 		m.matches = filtered
 	}
 	m.cursor = 0
+	m.windowStart = 0
 }
 
 func (m addEntryModal) View() string {
@@ -159,6 +194,11 @@ func (m addEntryModal) View() string {
 	}
 	if m.gramsFocused {
 		lines = append(lines, "", m.gramsRow())
+	}
+	if m.saveErr != nil {
+		lines = append(lines, "", addErrStyle.Render("add failed: "+m.saveErr.Error()))
+	} else if m.loadErr != nil {
+		lines = append(lines, "", addErrStyle.Render(m.loadErr.Error()))
 	}
 
 	// Pad every line to a width that holds the widest possible content, so the
@@ -219,27 +259,30 @@ func (m addEntryModal) listBox() []string {
 	blank := lg.JoinHorizontal(lg.Top,
 		addModalBox.Render("│"), addPanelFill.Width(pickInnerW).Render(""), addModalBox.Render("│"))
 
-	rows := make([]string, 0, len(m.catalog)+2)
+	end := min(m.windowStart+pickMaxRows, len(m.matches))
+	visible := m.matches[m.windowStart:end]
+
+	rows := make([]string, 0, pickMaxRows+2)
 	rows = append(rows, top)
-	for i, mt := range m.matches {
-		rows = append(rows, m.row(mt, i == m.cursor))
+	for i, mt := range visible {
+		rows = append(rows, m.row(mt, m.windowStart+i == m.cursor))
 	}
-	// Pad to a constant row count so the box height stays fixed as the filter
-	// narrows the match list.
-	for pad := len(m.catalog) - len(m.matches); pad > 0; pad-- {
+	// Pad to a constant row count so the box height stays fixed whether the
+	// filter narrows the list or the window isn't full.
+	for pad := pickMaxRows - len(visible); pad > 0; pad-- {
 		rows = append(rows, blank)
 	}
 	rows = append(rows, addModalBox.Render("╰"+strings.Repeat("─", pickInnerW)+"╯"))
 	return rows
 }
 
-func (m addEntryModal) row(mt pickMatch, selected bool) string {
-	kcal := fmt.Sprintf("%d kcal", mt.kcal)
-	macros := fmt.Sprintf("%sp / %sc / %sf", mt.p, mt.c, mt.f)
+func (m addEntryModal) row(f domain.Food, selected bool) string {
+	kcal := f.Calories.ToStringWithUnit(units.Kcal)
+	macros := fmt.Sprintf("%sp / %sc / %sf", f.Protein.ToString(), f.Carbs.ToString(), f.Fat.ToString())
 	if selected {
 		body := lg.JoinHorizontal(lg.Top,
 			addSelCursor.Width(pickColCur).Render("▸ "),
-			addSelName.Width(pickColName).Render(mt.name),
+			addSelName.Width(pickColName).Render(f.Name),
 			addSelKcal.Width(pickColKcal).Align(lg.Right).Render(kcal),
 			addSelDesc.Width(pickColGap).Render(""),
 			addSelDesc.Width(pickColMacro).Align(lg.Right).Render(macros),
@@ -249,7 +292,7 @@ func (m addEntryModal) row(mt pickMatch, selected bool) string {
 	}
 	body := lg.JoinHorizontal(lg.Top,
 		addPanelFill.Width(pickColCur).Render(""),
-		addRowName.Width(pickColName).Render(mt.name),
+		addRowName.Width(pickColName).Render(f.Name),
 		addRowKcal.Width(pickColKcal).Align(lg.Right).Render(kcal),
 		addPanelFill.Width(pickColGap).Render(""),
 		addRowDesc.Width(pickColMacro).Align(lg.Right).Render(macros),
@@ -258,13 +301,13 @@ func (m addEntryModal) row(mt pickMatch, selected bool) string {
 	return lg.JoinHorizontal(lg.Top, addModalBox.Render("│"), body, addModalBox.Render("│"))
 }
 
-func (m addEntryModal) selectedLine(mt pickMatch) string {
+func (m addEntryModal) selectedLine(f domain.Food) string {
 	dot := addDot.Render("  ·  ")
 	return lg.JoinHorizontal(lg.Top,
 		addSelLabel.Render("selected:  "),
-		addSelValName.Render(mt.name), dot,
-		addSelKcalVal.Render(fmt.Sprintf("%d kcal/100g", mt.kcal)), dot,
-		addMacroVal.Render(fmt.Sprintf("%sp / %sc / %sf", mt.p, mt.c, mt.f)),
+		addSelValName.Render(f.Name), dot,
+		addSelKcalVal.Render(f.Calories.ToString()+" kcal/100g"), dot,
+		addMacroVal.Render(fmt.Sprintf("%sp / %sc / %sf", f.Protein.ToString(), f.Carbs.ToString(), f.Fat.ToString())),
 	)
 }
 
