@@ -82,16 +82,20 @@ func (m dashboardModel) Update(msg tea.Msg) (dashboardModel, tea.Cmd) {
 			e := m.entries[m.cursor]
 			modal := newEditGramsModal(m.cursor, e.food, e.grams)
 			return m, func() tea.Msg { return openModalMsg{modal: modal} }
-		case "down", "j":
+		case "down":
 			if m.cursor < len(m.entries)-1 {
 				m.cursor++
-				m.windowStart = windowStart(m.cursor, m.windowStart, m.windowSize())
+			} else {
+				m.cursor = 0
 			}
-		case "up", "k":
+			m.windowStart = windowStart(m.cursor, m.windowStart, m.windowSize())
+		case "up":
 			if m.cursor > 0 {
 				m.cursor--
-				m.windowStart = windowStart(m.cursor, m.windowStart, m.windowSize())
+			} else {
+				m.cursor = len(m.entries) - 1
 			}
+			m.windowStart = windowStart(m.cursor, m.windowStart, m.windowSize())
 		}
 	}
 	return m, nil

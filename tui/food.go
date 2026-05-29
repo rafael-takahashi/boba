@@ -117,14 +117,18 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 		case "up":
 			if m.cursor > 0 {
 				m.cursor--
-				m.windowStart = windowStart(m.cursor, m.windowStart, m.windowSize())
+			} else {
+				m.cursor = len(m.visibleFoods) - 1
 			}
+			m.windowStart = windowStart(m.cursor, m.windowStart, m.windowSize())
 			return m, nil
 		case "down":
 			if m.cursor < len(m.visibleFoods)-1 {
 				m.cursor++
-				m.windowStart = windowStart(m.cursor, m.windowStart, m.windowSize())
+			} else {
+				m.cursor = 0
 			}
+			m.windowStart = windowStart(m.cursor, m.windowStart, m.windowSize())
 			return m, nil
 		case "backspace":
 			if len(m.searchQuery) > 0 {

@@ -1,13 +1,7 @@
 # `tui/` — developer guide
 
 The Bubble Tea front-end for boba. This document is for someone who needs to
-*maintain* the package or *add a feature* and wants the mental model, not a tour
-of every line.
-
-> Scope note: the TUI is only partly wired to the real `db`/`food` layer. The
-> **Foods** view is backed by `db.Store`; the dashboard entries, the add-entry
-> catalog, and the OFF import results are **stub fixtures**. Where that matters
-> is called out under [Stub boundaries](#stub-boundaries).
+*maintain* the package or *add a feature* and wants the mental model.
 
 ---
 
@@ -178,19 +172,6 @@ All Lip Gloss styles are package-level vars in `styles.go` — never inline in a
 
 Numbers are stored and passed as `units.Tenths` (fixed-point integer tenths) to
 avoid float drift; render with `.ToString()` / `.ToStringWithUnit(...)`.
-
----
-
-## Stub boundaries
-
-What's real vs. fixture, so you don't mistake scaffolding for a wired feature:
-
-| Area | State |
-|---|---|
-| Foods list / add / edit / delete | **Real** — `db.Store` (`food.go`, `food_form.go`) |
-| Dashboard entries + totals | **Stub** — `stubEntries()`; `dateChangedMsg` is emitted on date nav but **consumed by nobody** (waiting on an entries store) |
-| Add-entry modal catalog | **Stub** — `pickMatch` fixtures; `enter` just closes, no persistence |
-| OFF import results | **Stub** — `stubOFFResults()`; `importedFoodMsg` is emitted on pick but **not yet handled** (the import→form populate handoff is unwired) |
 
 ---
 
