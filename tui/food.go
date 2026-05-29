@@ -10,7 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	lg "charm.land/lipgloss/v2"
 	"github.com/rafael-takahashi/boba/db"
-	"github.com/rafael-takahashi/boba/food"
+	"github.com/rafael-takahashi/boba/domain"
 	"github.com/rafael-takahashi/boba/units"
 )
 
@@ -18,8 +18,8 @@ const maxSearchLength = 64
 
 type foodModel struct {
 	store        *db.Store
-	allFoods     []food.Food
-	visibleFoods []food.Food
+	allFoods     []domain.Food
+	visibleFoods []domain.Food
 	cursor       int
 	windowStart  int
 	contentH     int
@@ -30,7 +30,7 @@ type foodModel struct {
 }
 
 type foodsLoadedMsg struct {
-	foods []food.Food
+	foods []domain.Food
 	err   error
 }
 
@@ -276,7 +276,7 @@ func (m foodModel) foodRows() []string {
 
 // renderPreview draws the bottom panel for the food under the cursor: a labeled
 // rule, the name + "per 100g" line, and proportional macro bars. created/edits
-// from the design mockup are omitted — food.Food carries no such fields yet.
+// from the design mockup are omitted — domain.Food carries no such fields yet.
 func (m foodModel) renderPreview() string {
 	width := max(m.contentW, 20)
 	const label = " preview "
@@ -373,7 +373,7 @@ func (m foodModel) loadFoods() tea.Cmd {
 }
 
 func (m *foodModel) refresh() {
-	var filtered []food.Food
+	var filtered []domain.Food
 
 	normalizedSearch := strings.ToLower(m.searchQuery)
 

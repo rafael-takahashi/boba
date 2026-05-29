@@ -9,10 +9,10 @@ import (
 	"strings"
 
 	"github.com/rafael-takahashi/boba/db"
-	"github.com/rafael-takahashi/boba/food"
+	"github.com/rafael-takahashi/boba/domain"
 )
 
-var seeds = []food.Food{
+var seeds = []domain.Food{
 	// Grains & starches
 	{Name: "Rice, white", Calories: 1300, Protein: 27, Carbs: 280, Fat: 3},
 	{Name: "Rice, brown", Calories: 1110, Protein: 26, Carbs: 230, Fat: 9},
@@ -154,7 +154,7 @@ func main() {
 	ctx := context.Background()
 	var inserted, skipped int
 	for _, f := range seeds {
-		if _, err := store.InsertFood(ctx, f); err != nil {
+		if err := store.InsertFood(ctx, f); err != nil {
 			if strings.Contains(err.Error(), "UNIQUE constraint failed") {
 				skipped++
 				continue

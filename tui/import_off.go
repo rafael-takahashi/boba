@@ -7,7 +7,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	lg "charm.land/lipgloss/v2"
-	"github.com/rafael-takahashi/boba/food"
+	"github.com/rafael-takahashi/boba/domain"
 	"github.com/rafael-takahashi/boba/units"
 )
 
@@ -26,8 +26,8 @@ type offResult struct {
 	completeness int
 }
 
-func (r offResult) toFood() food.Food {
-	return food.Food{
+func (r offResult) toFood() domain.Food {
+	return domain.Food{
 		Name:     r.product,
 		Calories: r.calories,
 		Protein:  r.protein,

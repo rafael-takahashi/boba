@@ -19,7 +19,7 @@ func (q *Queries) DeleteFood(ctx context.Context, id int64) error {
 }
 
 const getFood = `-- name: GetFood :one
-SELECT id, name, calories, protein, carbs, fat, created_at FROM foods WHERE id = ?
+SELECT id, name, calories, protein, carbs, fat FROM foods WHERE id = ?
 `
 
 func (q *Queries) GetFood(ctx context.Context, id int64) (Food, error) {
@@ -32,15 +32,12 @@ func (q *Queries) GetFood(ctx context.Context, id int64) (Food, error) {
 		&i.Protein,
 		&i.Carbs,
 		&i.Fat,
-		&i.CreatedAt,
 	)
 	return i, err
 }
 
-const insertFood = `-- name: InsertFood :one
-INSERT INTO foods (name, calories, protein, carbs, fat)
-VALUES (?, ?, ?, ?, ?)
-RETURNING id, name, calories, protein, carbs, fat, created_at
+const insertFood = `-- name: InsertFood :exec
+INSERT INTO foods (name, calories, protein, carbs, fat) VALUES (?, ?, ?, ?, ?)
 `
 
 type InsertFoodParams struct {
@@ -51,29 +48,19 @@ type InsertFoodParams struct {
 	Fat      int64
 }
 
-func (q *Queries) InsertFood(ctx context.Context, arg InsertFoodParams) (Food, error) {
-	row := q.db.QueryRowContext(ctx, insertFood,
+func (q *Queries) InsertFood(ctx context.Context, arg InsertFoodParams) error {
+	_, err := q.db.ExecContext(ctx, insertFood,
 		arg.Name,
 		arg.Calories,
 		arg.Protein,
 		arg.Carbs,
 		arg.Fat,
 	)
-	var i Food
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.Calories,
-		&i.Protein,
-		&i.Carbs,
-		&i.Fat,
-		&i.CreatedAt,
-	)
-	return i, err
+	return err
 }
 
 const listFoods = `-- name: ListFoods :many
-SELECT id, name, calories, protein, carbs, fat, created_at FROM foods ORDER BY name
+SELECT id, name, calories, protein, carbs, fat FROM foods ORDER BY name
 `
 
 func (q *Queries) ListFoods(ctx context.Context) ([]Food, error) {
@@ -92,7 +79,6 @@ func (q *Queries) ListFoods(ctx context.Context) ([]Food, error) {
 			&i.Protein,
 			&i.Carbs,
 			&i.Fat,
-			&i.CreatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -108,7 +94,7 @@ func (q *Queries) ListFoods(ctx context.Context) ([]Food, error) {
 }
 
 const searchFoods = `-- name: SearchFoods :many
-SELECT id, name, calories, protein, carbs, fat, created_at FROM foods WHERE name LIKE '%' || CAST(?1 AS TEXT) || '%'
+SELECT id, name, calories, protein, carbs, fat FROM foods WHERE name LIKE '%' || CAST(?1 AS TEXT) || '%'
 `
 
 func (q *Queries) SearchFoods(ctx context.Context, query string) ([]Food, error) {
@@ -127,7 +113,6 @@ func (q *Queries) SearchFoods(ctx context.Context, query string) ([]Food, error)
 			&i.Protein,
 			&i.Carbs,
 			&i.Fat,
-			&i.CreatedAt,
 		); err != nil {
 			return nil, err
 		}

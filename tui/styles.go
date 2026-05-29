@@ -16,7 +16,6 @@ var (
 	colorBorder  = lg.Color("#5b554b")
 	colorRed     = lg.Color("#d97560")
 	colorBarBg   = lg.Color("#3a3327")
-	colorTermBg  = lg.Color("#19150f") // single flat background paint
 	colorSelBg   = lg.Color("#2b2217")
 	colorPanelBg = lg.Color("#1f1a13") // modal/overlay surface
 )

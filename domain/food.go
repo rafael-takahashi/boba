@@ -1,4 +1,4 @@
-package food
+package domain
 
 import (
 	"github.com/rafael-takahashi/boba/units"

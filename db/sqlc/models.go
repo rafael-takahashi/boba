@@ -5,7 +5,6 @@
 package sqlc
 
 import (
-	"database/sql"
 	"time"
 )
 
@@ -13,16 +12,14 @@ type Entry struct {
 	ID        int64
 	FoodID    int64
 	Grams     int64
-	LoggedAt  time.Time
-	CreatedAt sql.NullTime
+	CreatedAt time.Time
 }
 
 type Food struct {
-	ID        int64
-	Name      string
-	Calories  int64
-	Protein   int64
-	Carbs     int64
-	Fat       int64
-	CreatedAt sql.NullTime
+	ID       int64
+	Name     string
+	Calories int64
+	Protein  int64
+	Carbs    int64
+	Fat      int64
 }

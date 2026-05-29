@@ -11,21 +11,20 @@ import (
 	tea "charm.land/bubbletea/v2"
 	lg "charm.land/lipgloss/v2"
 	"github.com/rafael-takahashi/boba/db"
-	"github.com/rafael-takahashi/boba/food"
+	"github.com/rafael-takahashi/boba/domain"
 	"github.com/rafael-takahashi/boba/units"
 )
 
 type dismissFormMsg struct{}
 
 type foodSavedMsg struct {
-	food food.Food
-	err  error
+	err error
 }
 
 type foodFormModel struct {
 	inputs   []textinput.Model
 	focused  int
-	original *food.Food
+	original *domain.Food
 	saveErr  error
 	store    *db.Store
 }
@@ -38,7 +37,7 @@ const (
 	fFat
 )
 
-func newFoodForm(store *db.Store, original *food.Food) foodFormModel {
+func newFoodForm(store *db.Store, original *domain.Food) foodFormModel {
 	mk := func(placeholder string, validate textinput.ValidateFunc) textinput.Model {
 		ti := textinput.New()
 		ti.Placeholder = placeholder
@@ -219,21 +218,18 @@ func (m foodFormModel) saveCmd() tea.Cmd {
 	return func() tea.Msg {
 		ctx := context.Background()
 		if original == nil {
-			saved, err := store.InsertFood(ctx, f)
-			return foodSavedMsg{food: saved, err: err}
+			return foodSavedMsg{err: store.InsertFood(ctx, f)}
 		}
-		err := store.UpdateFood(ctx, original.ID, f)
-		f.ID = original.ID
-		return foodSavedMsg{food: f, err: err}
+		return foodSavedMsg{err: store.UpdateFood(ctx, original.ID, f)}
 	}
 }
 
-func toFood(formFields []textinput.Model) food.Food {
+func toFood(formFields []textinput.Model) domain.Food {
 	cal, _ := units.ParseTenths(formFields[fCalories].Value())
 	pro, _ := units.ParseTenths(formFields[fProtein].Value())
 	car, _ := units.ParseTenths(formFields[fCarbs].Value())
 	fat, _ := units.ParseTenths(formFields[fFat].Value())
-	return food.Food{
+	return domain.Food{
 		Name:     strings.TrimSpace(formFields[fName].Value()),
 		Calories: cal,
 		Protein:  pro,

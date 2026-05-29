@@ -7,10 +7,8 @@ SELECT * FROM foods WHERE id = ?;
 -- name: SearchFoods :many
 SELECT * FROM foods WHERE name LIKE '%' || CAST(sqlc.arg(query) AS TEXT) || '%';
 
--- name: InsertFood :one
-INSERT INTO foods (name, calories, protein, carbs, fat)
-VALUES (?, ?, ?, ?, ?)
-RETURNING *;
+-- name: InsertFood :exec
+INSERT INTO foods (name, calories, protein, carbs, fat) VALUES (?, ?, ?, ?, ?);
 
 -- name: UpdateFood :exec
 UPDATE foods SET name = ?, calories = ?, protein = ?, carbs = ?, fat = ?
