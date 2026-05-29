@@ -55,7 +55,7 @@ type App struct {
 func NewApp(store *db.Store, dbPath, version string, targets config.Targets) App {
 	return App{
 		current:   ViewDashboard,
-		dashboard: newDashboard(targets),
+		dashboard: newDashboard(store, targets),
 		foods:     newFoodModel(store),
 		importOFF: newImportOFFModel(),
 		store:     store,

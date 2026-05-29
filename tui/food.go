@@ -61,7 +61,7 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 			// Reload regardless so the list reflects reality; a failed delete
 			// leaves the row in place and surfaces its error inline.
 			derr := store.DeleteFood(context.Background(), id)
-			rows, lerr := store.ListFoods(context.Background())
+			foods, lerr := store.ListFoods(context.Background())
 			err := lerr
 			if lerr != nil {
 				err = fmt.Errorf("loading foods: %w", lerr)
@@ -69,7 +69,7 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 			if derr != nil {
 				err = fmt.Errorf("deleting food: %w", derr)
 			}
-			return foodsLoadedMsg{foods: rows, err: err}
+			return foodsLoadedMsg{foods: foods, err: err}
 		}
 	case tea.KeyPressMsg:
 		switch msg.String() {

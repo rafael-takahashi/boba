@@ -14,8 +14,6 @@ import (
 	"github.com/rafael-takahashi/boba/units"
 )
 
-type dismissFormMsg struct{}
-
 type foodSavedMsg struct {
 	err error
 }

@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -8,61 +9,102 @@ import (
 	tea "charm.land/bubbletea/v2"
 	lg "charm.land/lipgloss/v2"
 	"github.com/rafael-takahashi/boba/config"
+	"github.com/rafael-takahashi/boba/domain"
 	"github.com/rafael-takahashi/boba/units"
 )
 
-type stubEntry struct {
-	when     time.Time
-	food     string
-	grams    units.Tenths
-	calories units.Tenths
-	protein  units.Tenths
-	carbs    units.Tenths
-	fat      units.Tenths
+type entryStore interface {
+	ListEntries(ctx context.Context, from, to time.Time) ([]domain.Entry, error)
+	DeleteEntry(ctx context.Context, id int64) error
 }
 
 type dashboardModel struct {
+	store       entryStore
 	viewedDate  time.Time
 	targets     config.Targets
 	contentH    int
 	contentW    int
-	entries     []stubEntry
+	entries     []domain.Entry
 	cursor      int
 	windowStart int
+	loadErr     error
 }
 
-// dateChangedMsg is emitted on h/l/t for a future entries store to listen on.
+// dateChangedMsg is emitted on left/right/t; the dashboard reloads the day's
+// entries when it sees one.
 type dateChangedMsg struct{ date time.Time }
 
-func newDashboard(targets config.Targets) dashboardModel {
+// entriesLoadedMsg carries the result of a ListEntries call — the initial load,
+// a date change, or a reload after delete.
+type entriesLoadedMsg struct {
+	entries []domain.Entry
+	err     error
+}
+
+func newDashboard(store entryStore, targets config.Targets) dashboardModel {
 	return dashboardModel{
 		viewedDate: time.Now(),
+		store:      store,
 		targets:    targets,
-		entries:    stubEntries(),
 	}
 }
 
-func stubEntries() []stubEntry {
-	day := time.Now()
-	at := func(h, m int) time.Time { return time.Date(day.Year(), day.Month(), day.Day(), h, m, 0, 0, time.Local) }
-	return []stubEntry{
-		{when: at(7, 42), food: "Oats, 80g", grams: 800, calories: 2960, protein: 80, carbs: 540, fat: 50},
-		{when: at(12, 15), food: "Rice, white, 200g", grams: 2000, calories: 2600, protein: 54, carbs: 560, fat: 6},
-		{when: at(13, 1), food: "Chicken breast, 150g", grams: 1500, calories: 2470, protein: 465, carbs: 0, fat: 60},
-		{when: at(16, 30), food: "Greek yogurt, 200g", grams: 2000, calories: 1180, protein: 170, carbs: 90, fat: 30},
+// dayBounds returns the half-open range [00:00, next 00:00) for t's calendar day
+// in t's own location, matching the exclusive upper bound (created_at < ?) in
+// ListEntries so every instant of the day is counted exactly once.
+func dayBounds(t time.Time) (from, to time.Time) {
+	y, mo, d := t.Date()
+	from = time.Date(y, mo, d, 0, 0, 0, 0, t.Location())
+	return from, from.AddDate(0, 0, 1)
+}
+
+func (m dashboardModel) loadEntries() tea.Cmd {
+	from, to := dayBounds(m.viewedDate)
+	store := m.store
+	return func() tea.Msg {
+		entries, err := store.ListEntries(context.Background(), from, to)
+		if err != nil {
+			err = fmt.Errorf("loading entries: %w", err)
+		}
+		return entriesLoadedMsg{entries: entries, err: err}
 	}
 }
 
-func (m dashboardModel) Init() tea.Cmd { return nil }
+func (m dashboardModel) Init() tea.Cmd { return m.loadEntries() }
 
 func (m dashboardModel) Update(msg tea.Msg) (dashboardModel, tea.Cmd) {
 	switch msg := msg.(type) {
 	case contentSizeMsg:
 		m.contentH = msg.height
 		m.contentW = msg.width
+	case entriesLoadedMsg:
+		m.entries = msg.entries
+		m.loadErr = msg.err
+		m.cursor = 0
+		m.windowStart = 0
+	case dateChangedMsg:
+		return m, m.loadEntries()
+	case entryDeleteRequestedMsg:
+		id := msg.id
+		from, to := dayBounds(m.viewedDate)
+		store := m.store
+		return m, func() tea.Msg {
+			// Reload regardless so the list reflects reality; a failed delete
+			// leaves the row in place and surfaces its error inline.
+			derr := store.DeleteEntry(context.Background(), id)
+			entries, lerr := store.ListEntries(context.Background(), from, to)
+			err := lerr
+			if lerr != nil {
+				err = fmt.Errorf("loading entries: %w", lerr)
+			}
+			if derr != nil {
+				err = fmt.Errorf("deleting entry: %w", derr)
+			}
+			return entriesLoadedMsg{entries: entries, err: err}
+		}
 	case entryGramsEditedMsg:
 		if msg.index >= 0 && msg.index < len(m.entries) {
-			m.entries[msg.index] = rescaleEntry(m.entries[msg.index], msg.grams)
+			m.entries[msg.index].Grams = msg.grams
 		}
 	case tea.KeyPressMsg:
 		switch msg.String() {
@@ -80,8 +122,19 @@ func (m dashboardModel) Update(msg tea.Msg) (dashboardModel, tea.Cmd) {
 				return m, nil
 			}
 			e := m.entries[m.cursor]
-			modal := newEditGramsModal(m.cursor, e.food, e.grams)
+			modal := newEditGramsModal(m.cursor, e.Food.Name, e.Grams)
 			return m, func() tea.Msg { return openModalMsg{modal: modal} }
+		case "ctrl+d":
+			if m.cursor < 0 || m.cursor >= len(m.entries) {
+				return m, nil
+			}
+			selected := m.entries[m.cursor]
+			confirm := Confirm{
+				Prompt:    "Delete entry",
+				ItemName:  selected.Food.Name,
+				OnConfirm: entryDeleteRequestedMsg{id: selected.ID},
+			}
+			return m, func() tea.Msg { return openModalMsg{modal: confirm} }
 		case "down":
 			if m.cursor < len(m.entries)-1 {
 				m.cursor++
@@ -131,8 +184,7 @@ func (m dashboardModel) frame(table string) string {
 		dashSummaryLabel.Render("  ·  ") +
 		dashSummaryValue.Render(fmt.Sprintf("%s g fat", (m.targets.Fat-totals.fat).ToString()))
 
-	return lg.JoinVertical(
-		lg.Left,
+	parts := []string{
 		macroTitle,
 		"",
 		bars,
@@ -142,12 +194,16 @@ func (m dashboardModel) frame(table string) string {
 		table,
 		"",
 		remaining,
-	)
+	}
+	if m.loadErr != nil {
+		parts = append(parts, "", formErrorStyle.Render(m.loadErr.Error()))
+	}
+	return lg.JoinVertical(lg.Left, parts...)
 }
 
 // windowedEntries returns the slice of entries currently visible in the scroll
 // window plus its start offset (needed to map row index back to the cursor).
-func (m dashboardModel) windowedEntries() (visible []stubEntry, start int) {
+func (m dashboardModel) windowedEntries() (visible []domain.Entry, start int) {
 	start = m.windowStart
 	end := min(start+m.windowSize(), len(m.entries))
 	return m.entries[start:end], start
@@ -162,7 +218,7 @@ func (m dashboardModel) renderEntriesHeader() string {
 		entrySepStyle.Render(" "+strings.Repeat("─", dashes))
 }
 
-func (m dashboardModel) renderEntries(visible []stubEntry, start int) string {
+func (m dashboardModel) renderEntries(visible []domain.Entry, start int) string {
 	const (
 		wTime    = 7
 		wFood    = 26
@@ -188,17 +244,18 @@ func (m dashboardModel) renderEntries(visible []stubEntry, start int) string {
 	rows := make([]string, 0, len(visible)+5)
 	rows = append(rows, rule, header, rule)
 	for i, e := range visible {
-		timeStr := e.when.Format("15:04")
-		kcal := e.calories.ToStringWithUnit(units.Kcal)
-		pro := e.protein.ToStringWithUnit(units.Gram)
-		car := e.carbs.ToStringWithUnit(units.Gram)
-		fat := e.fat.ToStringWithUnit(units.Gram)
+		timeStr := e.CreatedAt.Format("15:04")
+		t := entryTotals(e)
+		kcal := t.calories.ToStringWithUnit(units.Kcal)
+		pro := t.protein.ToStringWithUnit(units.Gram)
+		car := t.carbs.ToStringWithUnit(units.Gram)
+		fat := t.fat.ToStringWithUnit(units.Gram)
 
 		if start+i == m.cursor {
 			row := lg.JoinHorizontal(lg.Top,
 				entrySelCursor.Render("│▸"),
 				entrySelCellStyle.Width(wTime).Render(timeStr),
-				entrySelNameStyle.Width(wFood).Render(e.food),
+				entrySelNameStyle.Width(wFood).Render(e.Food.Name),
 				entrySelCellStyle.Align(lg.Right).Width(wKcal).Render(kcal),
 				entrySelCellStyle.Align(lg.Right).Width(wProtein).Render(pro),
 				entrySelCellStyle.Align(lg.Right).Width(wCarbs).Render(car),
@@ -210,7 +267,7 @@ func (m dashboardModel) renderEntries(visible []stubEntry, start int) string {
 		row := lg.JoinHorizontal(lg.Top,
 			"  ",
 			entryRowMuteStyle.Width(wTime).Render(timeStr),
-			entryRowStyle.Width(wFood).Render(e.food),
+			entryRowStyle.Width(wFood).Render(e.Food.Name),
 			entryRowStyle.Align(lg.Right).Width(wKcal).Render(kcal),
 			entryRowStyle.Align(lg.Right).Width(wProtein).Render(pro),
 			entryRowStyle.Align(lg.Right).Width(wCarbs).Render(car),
@@ -236,24 +293,20 @@ func (m dashboardModel) renderEntries(visible []stubEntry, start int) string {
 	return lg.JoinVertical(lg.Left, rows...)
 }
 
-// rescaleEntry sets e's grams to newGrams and scales its calorie/macro totals
-// proportionally (old × newGrams / oldGrams). A zero old grams can't be scaled,
-// so only the grams value is updated. int64 math avoids overflow before the cast
-// back to Tenths (int).
-func rescaleEntry(e stubEntry, newGrams units.Tenths) stubEntry {
-	if e.grams <= 0 {
-		e.grams = newGrams
-		return e
+// entryTotals scales a food's per-100g calories/macros by the entry's grams.
+// Food values are per-100g (tenths) and grams is in tenths of a gram, so the
+// divisor is 1000: ÷10 to recover real grams, ÷100 for the per-100g basis.
+// int64 math avoids overflow before the cast back to Tenths (int).
+func entryTotals(e domain.Entry) macroTotals {
+	scale := func(per100 units.Tenths) units.Tenths {
+		return units.Tenths(int64(per100) * int64(e.Grams) / 1000)
 	}
-	scale := func(v units.Tenths) units.Tenths {
-		return units.Tenths(int64(v) * int64(newGrams) / int64(e.grams))
+	return macroTotals{
+		calories: scale(e.Food.Calories),
+		protein:  scale(e.Food.Protein),
+		carbs:    scale(e.Food.Carbs),
+		fat:      scale(e.Food.Fat),
 	}
-	e.calories = scale(e.calories)
-	e.protein = scale(e.protein)
-	e.carbs = scale(e.carbs)
-	e.fat = scale(e.fat)
-	e.grams = newGrams
-	return e
 }
 
 type macroTotals struct {
@@ -263,10 +316,11 @@ type macroTotals struct {
 func (m dashboardModel) totals() macroTotals {
 	var t macroTotals
 	for _, e := range m.entries {
-		t.calories += e.calories
-		t.protein += e.protein
-		t.carbs += e.carbs
-		t.fat += e.fat
+		et := entryTotals(e)
+		t.calories += et.calories
+		t.protein += et.protein
+		t.carbs += et.carbs
+		t.fat += et.fat
 	}
 	return t
 }
