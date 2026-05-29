@@ -13,10 +13,10 @@ import (
 // rescales that entry's totals proportionally. The food itself isn't editable —
 // add and delete are cheap enough that swapping a food is delete + re-add.
 type editGramsModal struct {
-	index    int          // which dashboard entry this edits
-	food     string       // display label for the entry being edited
-	oldGrams units.Tenths // current grams, shown pre-filled
-	grams    string       // the in-progress input
+	index    int
+	food     string
+	oldGrams units.Tenths
+	grams    string
 }
 
 func newEditGramsModal(index int, food string, grams units.Tenths) editGramsModal {

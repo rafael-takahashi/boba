@@ -9,9 +9,7 @@ import (
 	lg "charm.land/lipgloss/v2"
 )
 
-// addEntryModal is the "add entry" overlay (ctrl+a from the dashboard). Stub
-// data for now: typing filters a static catalog, and tab reveals a grams input.
-// No store or entry persistence yet.
+// addEntryModal is the "add entry" overlay (ctrl+a from the dashboard).
 type addEntryModal struct {
 	catalog      []pickMatch
 	matches      []pickMatch
@@ -74,7 +72,6 @@ func (m addEntryModal) Update(msg tea.Msg) (Modal, tea.Cmd) {
 	return m.updateSearch(k)
 }
 
-// updateSearch handles keys while the search/list step has focus.
 func (m addEntryModal) updateSearch(k tea.KeyPressMsg) (Modal, tea.Cmd) {
 	switch k.String() {
 	case "esc":
@@ -111,7 +108,6 @@ func (m addEntryModal) updateSearch(k tea.KeyPressMsg) (Modal, tea.Cmd) {
 	return m, nil
 }
 
-// updateGrams handles keys while the grams input has focus.
 func (m addEntryModal) updateGrams(k tea.KeyPressMsg) (Modal, tea.Cmd) {
 	switch k.String() {
 	case "esc":
@@ -139,8 +135,6 @@ func (m addEntryModal) updateGrams(k tea.KeyPressMsg) (Modal, tea.Cmd) {
 	return m, nil
 }
 
-// refresh filters the catalog by the query (case-insensitive substring on name)
-// and resets the cursor, mirroring foodModel.refresh.
 func (m *addEntryModal) refresh() {
 	q := strings.ToLower(m.query)
 	if q == "" {
@@ -189,8 +183,6 @@ func (m addEntryModal) View() string {
 	return modalPanelStyle.Render(lg.JoinVertical(lg.Left, lines...))
 }
 
-// searchRow renders the foods-style "Search:  / query   · N matches" line. A
-// block caret trails the query while the search step has focus.
 func (m addEntryModal) searchRow() string {
 	count := fmt.Sprintf("· %d matches", len(m.catalog))
 	if m.query != "" {
@@ -208,8 +200,6 @@ func (m addEntryModal) searchRow() string {
 	)
 }
 
-// gramsRow renders the "Enter grams › 200" input shown once the grams step has
-// focus; the block caret always trails it here.
 func (m addEntryModal) gramsRow() string {
 	return lg.JoinHorizontal(lg.Top,
 		addGramsLabel.Render("Enter grams "),
@@ -219,8 +209,6 @@ func (m addEntryModal) gramsRow() string {
 	)
 }
 
-// listBox renders the titled match box: a "╭─ N matches ──╮" top edge, one row
-// per match, blank rows padding to a constant height, and the bottom edge.
 func (m addEntryModal) listBox() []string {
 	title := fmt.Sprintf("%d matches", len(m.matches))
 	const boxW = pickInnerW + 2

@@ -153,9 +153,6 @@ func (m dashboardModel) windowedEntries() (visible []stubEntry, start int) {
 	return m.entries[start:end], start
 }
 
-// renderEntriesHeader draws the labeled rule that separates the macro bars from
-// the entries table: "─ entries · N today ────…" filling the content width, the
-// same pattern as food.go's preview header.
 func (m dashboardModel) renderEntriesHeader() string {
 	label := dashSectionTitle.Render("entries") +
 		dashRowMuted.Render(fmt.Sprintf(" · %d today", len(m.entries)))
@@ -165,10 +162,6 @@ func (m dashboardModel) renderEntriesHeader() string {
 		entrySepStyle.Render(" "+strings.Repeat("─", dashes))
 }
 
-// renderEntries draws the entries table for the given already-windowed slice.
-// start is the slice's offset into m.entries, used to test each row against the
-// cursor. Passing (nil, 0) renders just the table frame (header + total rows),
-// which frame uses to measure fixed-chrome height.
 func (m dashboardModel) renderEntries(visible []stubEntry, start int) string {
 	const (
 		wTime    = 7

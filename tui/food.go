@@ -213,9 +213,6 @@ const (
 	foodColIndent = "    "
 )
 
-// renderFoodTable draws the header rows followed by the given data region. The
-// data rows are produced by foodRows (windowed + padded). Passing nil renders
-// just the header frame, which frame uses to measure fixed-chrome height.
 func (m foodModel) renderFoodTable(dataRows []string) string {
 	const tableW = foodColName + foodColKcal + foodColPro + foodColCar + foodColFat
 	rule := entrySepStyle.Render("  " + strings.Repeat("─", tableW+4))
