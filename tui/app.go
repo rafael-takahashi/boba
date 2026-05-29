@@ -12,6 +12,7 @@ type ViewID int
 const (
 	ViewDashboard ViewID = iota
 	ViewFoods
+	ViewFoodForm
 	ViewImportOFF
 )
 
@@ -41,6 +42,7 @@ type App struct {
 	previous      ViewID // for esc-back from ImportOFF
 	dashboard     dashboardModel
 	foods         foodModel
+	foodForm      *foodFormModel
 	importOFF     importOFFModel
 	modal         Modal
 	width, height int
@@ -88,8 +90,29 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case backToDashboardMsg:
 		a.current = ViewDashboard
 		return a, nil
-	case backToFoodsMsg:
+	case backFromImportMsg:
+		a.current = a.previous
+		return a, nil
+	case openFoodFormMsg:
+		form := newFoodForm(a.store, m.original)
+		a.foodForm = &form
+		a.current = ViewFoodForm
+		return a, form.Init()
+	case dismissFormMsg:
 		a.current = ViewFoods
+		a.foodForm = nil
+		return a, nil
+	case foodSavedMsg:
+		if m.err == nil {
+			a.current = ViewFoods
+			a.foodForm = nil
+			return a, a.foods.loadFoods()
+		}
+		if a.foodForm != nil {
+			f, cmd := a.foodForm.Update(m)
+			a.foodForm = &f
+			return a, cmd
+		}
 		return a, nil
 	case openImportRequestedMsg:
 		a.previous = a.current
@@ -135,6 +158,12 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.dashboard, cmd = a.dashboard.Update(msg)
 	case ViewFoods:
 		a.foods, cmd = a.foods.Update(msg)
+	case ViewFoodForm:
+		if a.foodForm != nil {
+			var f foodFormModel
+			f, cmd = a.foodForm.Update(msg)
+			a.foodForm = &f
+		}
 	case ViewImportOFF:
 		a.importOFF, cmd = a.importOFF.Update(msg)
 	}
@@ -185,6 +214,10 @@ func (a App) activeView() string {
 		return a.dashboard.View()
 	case ViewFoods:
 		return a.foods.View()
+	case ViewFoodForm:
+		if a.foodForm != nil {
+			return a.foodForm.View()
+		}
 	case ViewImportOFF:
 		return a.importOFF.View()
 	}
@@ -197,6 +230,10 @@ func (a App) activeChrome() Chrome {
 		return a.dashboard.Chrome()
 	case ViewFoods:
 		return a.foods.Chrome()
+	case ViewFoodForm:
+		if a.foodForm != nil {
+			return a.foodForm.Chrome()
+		}
 	case ViewImportOFF:
 		return a.importOFF.Chrome()
 	}
@@ -207,6 +244,10 @@ func (a App) activeCursor() *tea.Cursor {
 	switch a.current {
 	case ViewFoods:
 		return a.foods.Cursor()
+	case ViewFoodForm:
+		if a.foodForm != nil {
+			return a.foodForm.Cursor()
+		}
 	case ViewDashboard:
 		return a.dashboard.Cursor()
 	case ViewImportOFF:
@@ -226,6 +267,10 @@ func (a App) activeKeybindings() []KeyHint {
 		return a.dashboard.Keybindings()
 	case ViewFoods:
 		return a.foods.Keybindings()
+	case ViewFoodForm:
+		if a.foodForm != nil {
+			return a.foodForm.Keybindings()
+		}
 	case ViewImportOFF:
 		return a.importOFF.Keybindings()
 	}
@@ -238,6 +283,11 @@ func (a App) helpTitle() string {
 		return "Dashboard"
 	case ViewFoods:
 		return "Foods"
+	case ViewFoodForm:
+		if a.foodForm != nil && a.foodForm.original != nil {
+			return "Edit food"
+		}
+		return "New food"
 	case ViewImportOFF:
 		return "Import"
 	}

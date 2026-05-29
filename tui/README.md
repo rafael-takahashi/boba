@@ -7,14 +7,15 @@ The Bubble Tea front-end for boba. This document is for someone who needs to
 
 ## The spine
 
-One root model, `App` (`app.go`), owns everything. It holds three **views** and
+One root model, `App` (`app.go`), owns everything. It holds the **views** and
 at most one **modal**:
 
 ```
 App
-├── current ViewID            ← which view is active (Dashboard | Foods | ImportOFF)
+├── current ViewID            ← which view is active (Dashboard | Foods | FoodForm | ImportOFF)
 ├── dashboard  dashboardModel
-├── foods      foodModel       ← may itself own a *foodFormModel (see "sub-views")
+├── foods      foodModel
+├── foodForm   *foodFormModel  ← nil unless the add/edit form is the active view
 ├── importOFF  importOFFModel
 └── modal      Modal           ← nil, or a centered overlay on top of the view
 ```
@@ -66,11 +67,9 @@ Because `Update` returns the concrete type, delegation is
 
 ---
 
-## Sub-views: three mechanisms (know which is which)
+## Secondary screens: two mechanisms (know which is which)
 
-There are **three different ways** a secondary screen appears. This is the most
-important thing to internalize, and the one genuine inconsistency in the package
-(see the deferred note at the bottom):
+There are **two ways** a secondary screen appears:
 
 1. **Centered overlay — a `Modal`** (`modal.go`).
    App-owned (`a.modal`). Opened with `openModalMsg{modal}`, closed with
@@ -81,22 +80,20 @@ important thing to internalize, and the one genuine inconsistency in the package
    *Use this for:* transient, focused interactions drawn on top of a view.
 
 2. **Top-level view — a `ViewID`.**
-   App-owned. Switched into with a request message (e.g.
-   `openImportRequestedMsg`) and back out with a `backTo*Msg`. The OFF import
-   screen works this way (`ViewImportOFF`).
+   App-owned: each view is a field on `App`, switched into with a request
+   message and back out with a control message. The food add/edit form
+   (`ViewFoodForm`, `foodForm *foodFormModel`) and the OFF import screen
+   (`ViewImportOFF`) both work this way. The form is opened with
+   `openFoodFormMsg{original}` (nil for add, a food for edit) and torn down on
+   `dismissFormMsg` (cancel) or a successful `foodSavedMsg` (App switches back
+   to Foods and reloads the list); on a *failed* save, App routes the message
+   into the form so it can render the error.
    *Use this for:* a full-screen mode that's a peer of the dashboard/foods.
 
-3. **Child sub-view — owned by another view.**
-   `foodModel` owns `*foodFormModel` directly (`food.go`): when `m.form != nil`
-   the foods view renders/updates the form instead of its list, and the form is
-   dismissed with its own `dismissFormMsg`. This is the **odd one out** — the
-   food add/edit form is the only thing structured this way.
-
-So a `Modal` is a centered overlay; a top-level view and a child sub-view are
-both full-screen, but one is a peer of foods and the other is nested inside it.
-The food form *could* have been a top-level view like import (they're both
-full-screen forms launched from Foods); it isn't, for no strong reason. See
-[Deferred cleanups](#deferred-cleanups).
+So a `Modal` is a centered overlay; a top-level view is full-screen and a peer
+of foods. Views never own other views — the form is launched from Foods but is
+a sibling of it under `App`, so a view's store dependency stays as narrow as the
+queries it actually runs (see [Store interfaces](#store-interfaces)).
 
 ---
 
@@ -107,12 +104,13 @@ in a `tea.Cmd` that returns a result message (`foodsLoadedMsg`, `foodSavedMsg`).
 
 Two tiers of messages:
 
-- **Cross-view** live in `messages.go` (`backToDashboardMsg`, `openModalMsg`,
-  `contentSizeMsg`, `openImportRequestedMsg`, `importedFoodMsg`, …). These cross
-  the App boundary.
+- **Cross-view** live in `messages.go` (`backToDashboardMsg`,
+  `backFromImportMsg`, `openModalMsg`, `contentSizeMsg`, `openFoodFormMsg`,
+  `openImportRequestedMsg`, `importedFoodMsg`, …). These cross the App boundary.
 - **View-local** live in the view's own file (`foodsLoadedMsg` in `food.go`,
-  `entryGramsEditedMsg` in `edit_entry.go`, `dateChangedMsg` in `dashboard.go`,
-  `dismissFormMsg`/`foodSavedMsg` in `food_form.go`).
+  `entryGramsEditedMsg` in `edit_entry.go`, `dateChangedMsg` in `dashboard.go`).
+  `dismissFormMsg`/`foodSavedMsg` are declared in `food_form.go` but consumed by
+  `App` (it owns the form's lifecycle), so they straddle the line.
 
 Convention: message types are **unexported structs**, named `<thing><verb>Msg`.
 
@@ -121,6 +119,24 @@ error/status bar (one was removed; it was set but never rendered). The foods
 view reloads-and-shows on failure (`foodModel.loadErr`, rendered inline by
 `frame`); the food form shows `saveErr` in place. If you add an async action,
 give its error a home in the owning view the same way.
+
+---
+
+## Store interfaces
+
+Views don't depend on the concrete `*db.Store`. Each view declares a **narrow
+interface** naming only the queries it runs, right above its model:
+
+- `foodModel` → `foodStore` (`ListFoods`, `DeleteFood`) in `food.go`
+- `foodFormModel` → `foodWriter` (`InsertFood`, `UpdateFood`) in `food_form.go`
+
+`App` holds the real `*db.Store` and hands it to each constructor; `*db.Store`
+satisfies both because Go interfaces are structural. This is "accept interfaces,
+return structs" — the *consumer* defines the seam, not the `db` package. The
+payoff is that a view is structurally incapable of calling a query it has no
+business calling, and each view is testable with a tiny fake. It only works
+because no view owns another: the form is a peer of foods under `App`, so the
+list never has to forward write methods it doesn't use.
 
 ---
 
@@ -179,17 +195,6 @@ avoid float drift; render with `.ToString()` / `.ToStringWithUnit(...)`.
 
 Decisions made during cleanup to *not* change something, with the reasoning, so
 the next person doesn't re-litigate them blind.
-
-### The food-form / import structural asymmetry — left, documented
-
-The food add/edit form is a **child sub-view** of foods while OFF import is a
-**top-level view**, though both are full-screen forms launched from Foods (see
-[Sub-views](#sub-views-three-mechanisms-know-which-is-which)). Unifying them
-(most likely: promote the form to a top-level view, dropping `dismissFormMsg`)
-was deferred because the import↔form handoff is still stubbed — committing to a
-structure now means committing for a flow that isn't finished. Revisit when
-`importedFoodMsg` gets wired to populate the form; you'll have the full picture
-then.
 
 ### Numeric input is implemented two ways — left as-is
 

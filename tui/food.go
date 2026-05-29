@@ -9,15 +9,19 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	lg "charm.land/lipgloss/v2"
-	"github.com/rafael-takahashi/boba/db"
 	"github.com/rafael-takahashi/boba/domain"
 	"github.com/rafael-takahashi/boba/units"
 )
 
 const maxSearchLength = 64
 
+type foodStore interface {
+	ListFoods(ctx context.Context) ([]domain.Food, error)
+	DeleteFood(ctx context.Context, id int64) error
+}
+
 type foodModel struct {
-	store        *db.Store
+	store        foodStore
 	allFoods     []domain.Food
 	visibleFoods []domain.Food
 	cursor       int
@@ -25,7 +29,6 @@ type foodModel struct {
 	contentH     int
 	contentW     int
 	searchQuery  string
-	form         *foodFormModel
 	loadErr      error
 }
 
@@ -34,7 +37,7 @@ type foodsLoadedMsg struct {
 	err   error
 }
 
-func newFoodModel(store *db.Store) foodModel {
+func newFoodModel(store foodStore) foodModel {
 	return foodModel{store: store}
 }
 
@@ -43,25 +46,6 @@ func (m foodModel) Init() tea.Cmd {
 }
 
 func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
-	if m.form != nil {
-		switch msg := msg.(type) {
-		case dismissFormMsg:
-			m.form = nil
-			return m, nil
-		case foodSavedMsg:
-			if msg.err == nil {
-				m.form = nil
-				return m, m.loadFoods()
-			}
-			f, cmd := m.form.Update(msg)
-			m.form = &f
-			return m, cmd
-		}
-		f, cmd := m.form.Update(msg)
-		m.form = &f
-		return m, cmd
-	}
-
 	switch msg := msg.(type) {
 	case contentSizeMsg:
 		m.contentH = msg.height
@@ -90,17 +74,13 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "ctrl+a":
-			form := newFoodForm(m.store, nil)
-			m.form = &form
-			return m, m.form.Init()
+			return m, func() tea.Msg { return openFoodFormMsg{} }
 		case "ctrl+e":
 			if m.cursor < 0 || m.cursor >= len(m.visibleFoods) {
 				return m, nil
 			}
 			selected := m.visibleFoods[m.cursor]
-			form := newFoodForm(m.store, &selected)
-			m.form = &form
-			return m, m.form.Init()
+			return m, func() tea.Msg { return openFoodFormMsg{original: &selected} }
 		case "ctrl+d":
 			if m.cursor < 0 || m.cursor >= len(m.visibleFoods) {
 				return m, nil
@@ -158,9 +138,6 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 }
 
 func (m foodModel) View() string {
-	if m.form != nil {
-		return m.form.View()
-	}
 	if len(m.allFoods) == 0 && m.loadErr == nil {
 		return dashRowMuted.Render("No foods yet.")
 	}
@@ -330,17 +307,11 @@ func (m foodModel) windowSize() int {
 const searchPrefix = "Search:   / "
 
 func (m foodModel) Cursor() *tea.Cursor {
-	if m.form != nil {
-		return m.form.Cursor()
-	}
 	x := lg.Width(searchPrefix) + lg.Width(m.searchQuery) - 1
 	return tea.NewCursor(contentOriginX+x, contentOriginY)
 }
 
 func (m foodModel) Chrome() Chrome {
-	if m.form != nil {
-		return m.form.Chrome()
-	}
 	left := chromeTitleStyle.Render("Foods") +
 		chromeBorderStyle.Render(" · ") +
 		chromeSubtitleStyle.Render("local library")
@@ -349,9 +320,6 @@ func (m foodModel) Chrome() Chrome {
 }
 
 func (m foodModel) Keybindings() []KeyHint {
-	if m.form != nil {
-		return m.form.Keybindings()
-	}
 	return []KeyHint{
 		{Key: "ctrl+a", Label: "add"},
 		{Key: "ctrl+e", Label: "edit"},

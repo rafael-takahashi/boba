@@ -6,7 +6,11 @@ import "github.com/rafael-takahashi/boba/domain"
 // stay in their own files.
 
 type backToDashboardMsg struct{}
-type backToFoodsMsg struct{}
+type backFromImportMsg struct{}
+
+type openFoodFormMsg struct {
+	original *domain.Food
+}
 
 type contentSizeMsg struct {
 	width  int

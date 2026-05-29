@@ -89,7 +89,7 @@ func (m importOFFModel) Update(msg tea.Msg) (importOFFModel, tea.Cmd) {
 	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "esc":
-			return m, func() tea.Msg { return backToFoodsMsg{} }
+			return m, func() tea.Msg { return backFromImportMsg{} }
 		case "enter":
 			if len(m.results) == 0 {
 				return m, nil
@@ -97,7 +97,7 @@ func (m importOFFModel) Update(msg tea.Msg) (importOFFModel, tea.Cmd) {
 			picked := m.results[m.cursor].toFood()
 			return m, tea.Batch(
 				func() tea.Msg { return importedFoodMsg{food: picked} },
-				func() tea.Msg { return backToFoodsMsg{} },
+				func() tea.Msg { return backFromImportMsg{} },
 			)
 		case "tab":
 			m.cycleFocus(+1)

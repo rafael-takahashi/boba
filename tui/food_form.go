@@ -10,7 +10,6 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	lg "charm.land/lipgloss/v2"
-	"github.com/rafael-takahashi/boba/db"
 	"github.com/rafael-takahashi/boba/domain"
 	"github.com/rafael-takahashi/boba/units"
 )
@@ -21,12 +20,17 @@ type foodSavedMsg struct {
 	err error
 }
 
+type foodWriter interface {
+	InsertFood(ctx context.Context, f domain.Food) error
+	UpdateFood(ctx context.Context, id int64, f domain.Food) error
+}
+
 type foodFormModel struct {
 	inputs   []textinput.Model
 	focused  int
 	original *domain.Food
 	saveErr  error
-	store    *db.Store
+	store    foodWriter
 }
 
 const (
@@ -37,7 +41,7 @@ const (
 	fFat
 )
 
-func newFoodForm(store *db.Store, original *domain.Food) foodFormModel {
+func newFoodForm(store foodWriter, original *domain.Food) foodFormModel {
 	mk := func(placeholder string, validate textinput.ValidateFunc) textinput.Model {
 		ti := textinput.New()
 		ti.Placeholder = placeholder
