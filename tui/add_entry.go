@@ -64,7 +64,7 @@ func newAddEntryModal() addEntryModal {
 func (m addEntryModal) Init() tea.Cmd { return nil }
 
 func (m addEntryModal) Update(msg tea.Msg) (Modal, tea.Cmd) {
-	k, ok := msg.(tea.KeyMsg)
+	k, ok := msg.(tea.KeyPressMsg)
 	if !ok {
 		return m, nil
 	}
@@ -75,7 +75,7 @@ func (m addEntryModal) Update(msg tea.Msg) (Modal, tea.Cmd) {
 }
 
 // updateSearch handles keys while the search/list step has focus.
-func (m addEntryModal) updateSearch(k tea.KeyMsg) (Modal, tea.Cmd) {
+func (m addEntryModal) updateSearch(k tea.KeyPressMsg) (Modal, tea.Cmd) {
 	switch k.String() {
 	case "esc":
 		return m, DismissModal()
@@ -112,7 +112,7 @@ func (m addEntryModal) updateSearch(k tea.KeyMsg) (Modal, tea.Cmd) {
 }
 
 // updateGrams handles keys while the grams input has focus.
-func (m addEntryModal) updateGrams(k tea.KeyMsg) (Modal, tea.Cmd) {
+func (m addEntryModal) updateGrams(k tea.KeyPressMsg) (Modal, tea.Cmd) {
 	switch k.String() {
 	case "esc":
 		return m, DismissModal()
@@ -166,7 +166,6 @@ func (m addEntryModal) View() string {
 	if m.gramsFocused {
 		lines = append(lines, "", m.gramsRow())
 	}
-	lines = append(lines, "", m.hints())
 
 	// Pad every line to a width that holds the widest possible content, so the
 	// panel stays a fixed width regardless of which foods the filter shows or
@@ -278,29 +277,6 @@ func (m addEntryModal) selectedLine(mt pickMatch) string {
 		addSelValName.Render(mt.name), dot,
 		addSelKcalVal.Render(fmt.Sprintf("%d kcal/100g", mt.kcal)), dot,
 		addMacroVal.Render(fmt.Sprintf("%sp / %sc / %sf", mt.p, mt.c, mt.f)),
-	)
-}
-
-func (m addEntryModal) hints() string {
-	gap := addPanelFill.Render("   ")
-	pill := func(key, label string, primary bool) string {
-		chip := addKeyNeutral
-		if primary {
-			chip = addKeyPrimary
-		}
-		return chip.Render(" "+key+" ") + addHintLabel.Render(" "+label)
-	}
-	if m.gramsFocused {
-		return lg.JoinHorizontal(lg.Top,
-			pill("⏎", "add", true), gap,
-			pill("shift+tab", "back", false), gap,
-			pill("esc", "cancel", false),
-		)
-	}
-	return lg.JoinHorizontal(lg.Top,
-		pill("↑↓", "select", false), gap,
-		pill("tab", "grams", true), gap,
-		pill("esc", "cancel", false),
 	)
 }
 

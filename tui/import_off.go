@@ -42,12 +42,10 @@ const (
 )
 
 type importOFFModel struct {
-	inputs   []textinput.Model
-	focused  int
-	results  []offResult
-	cursor   int
-	width    int
-	height   int
+	inputs  []textinput.Model
+	focused int
+	results []offResult
+	cursor  int
 }
 
 func newImportOFFModel() importOFFModel {
@@ -88,9 +86,6 @@ func (m importOFFModel) Init() tea.Cmd {
 
 func (m importOFFModel) Update(msg tea.Msg) (importOFFModel, tea.Cmd) {
 	switch msg := msg.(type) {
-	case tea.WindowSizeMsg:
-		m.width = msg.Width
-		m.height = msg.Height
 	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "esc":
@@ -110,12 +105,12 @@ func (m importOFFModel) Update(msg tea.Msg) (importOFFModel, tea.Cmd) {
 		case "shift+tab":
 			m.cycleFocus(-1)
 			return m, m.inputs[m.focused].Focus()
-		case "down", "j", "ctrl+j":
+		case "down":
 			if m.cursor < len(m.results)-1 {
 				m.cursor++
 			}
 			return m, nil
-		case "up", "k", "ctrl+k":
+		case "up":
 			if m.cursor > 0 {
 				m.cursor--
 			}

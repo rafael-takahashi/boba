@@ -74,13 +74,20 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 		id := msg.id
 		store := m.store
 		return m, func() tea.Msg {
-			if err := store.DeleteFood(context.Background(), id); err != nil {
-				return errMsg{err: err}
+			// Reload regardless so the list reflects reality; a failed delete
+			// leaves the row in place and surfaces its error inline.
+			derr := store.DeleteFood(context.Background(), id)
+			rows, lerr := store.ListFoods(context.Background())
+			err := lerr
+			if lerr != nil {
+				err = fmt.Errorf("loading foods: %w", lerr)
 			}
-			rows, err := store.ListFoods(context.Background())
+			if derr != nil {
+				err = fmt.Errorf("deleting food: %w", derr)
+			}
 			return foodsLoadedMsg{foods: rows, err: err}
 		}
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "ctrl+a":
 			form := newFoodForm(m.store, nil)
@@ -148,20 +155,31 @@ func (m foodModel) View() string {
 	if m.form != nil {
 		return m.form.View()
 	}
-	if m.loadErr != nil {
-		return fmt.Sprintf("error loading foods: %v", m.loadErr)
-	}
-	if len(m.allFoods) == 0 {
+	if len(m.allFoods) == 0 && m.loadErr == nil {
 		return dashRowMuted.Render("No foods yet.")
 	}
 
-	return lg.JoinVertical(lg.Left,
+	return m.frame(m.renderFoodTable(m.foodRows()))
+}
+
+// frame wraps the fixed foods chrome (search row, preview panel) around a
+// rendered food table. Calling it with an empty data region —
+// m.renderFoodTable(nil) — yields the fixed-chrome height that windowSize
+// measures against, so the scroll window stays in sync with what's drawn.
+// loadErr, when set, renders as an inline notice below the panel so a failed
+// load or delete is visible without replacing the whole view.
+func (m foodModel) frame(table string) string {
+	parts := []string{
 		m.renderSearchRow(),
 		"",
-		m.renderEntries(),
+		table,
 		"",
 		m.renderPreview(),
-	)
+	}
+	if m.loadErr != nil {
+		parts = append(parts, "", formErrorStyle.Render(m.loadErr.Error()))
+	}
+	return lg.JoinVertical(lg.Left, parts...)
 }
 
 func (m foodModel) renderSearchRow() string {
@@ -178,41 +196,47 @@ func (m foodModel) renderSearchRow() string {
 	)
 }
 
-func (m foodModel) renderEntries() string {
-	const (
-		wName = 30
-		wKcal = 17
-		wPro  = 13
-		wCar  = 13
-		wFat  = 12
-	)
-
-	const tableW = wName + wKcal + wPro + wCar + wFat
+const (
+	foodColName = 30
+	foodColKcal = 17
+	foodColPro  = 13
+	foodColCar  = 13
+	foodColFat  = 12
 	// Columns are inset 2 cols inside the rule on each side, so the rule runs
 	// 4 cols wider than the column block.
-	const indent = "    "
+	foodColIndent = "    "
+)
+
+// renderFoodTable draws the header rows followed by the given data region. The
+// data rows are produced by foodRows (windowed + padded). Passing nil renders
+// just the header frame, which frame uses to measure fixed-chrome height.
+func (m foodModel) renderFoodTable(dataRows []string) string {
+	const tableW = foodColName + foodColKcal + foodColPro + foodColCar + foodColFat
 	rule := entrySepStyle.Render("  " + strings.Repeat("─", tableW+4))
 
 	header := lg.JoinHorizontal(lg.Top,
-		indent,
-		entryHeaderStyle.Width(wName).Render("Name"),
-		entryHeaderStyle.Align(lg.Right).Width(wKcal).Render("kcal/100g"),
-		entryHeaderStyle.Align(lg.Right).Width(wPro).Render("Protein"),
-		entryHeaderStyle.Align(lg.Right).Width(wCar).Render("Carbs"),
-		entryHeaderStyle.Align(lg.Right).Width(wFat).Render("Fat"),
+		foodColIndent,
+		entryHeaderStyle.Width(foodColName).Render("Name"),
+		entryHeaderStyle.Align(lg.Right).Width(foodColKcal).Render("kcal/100g"),
+		entryHeaderStyle.Align(lg.Right).Width(foodColPro).Render("Protein"),
+		entryHeaderStyle.Align(lg.Right).Width(foodColCar).Render("Carbs"),
+		entryHeaderStyle.Align(lg.Right).Width(foodColFat).Render("Fat"),
 	)
 
-	if len(m.visibleFoods) == 0 {
-		blanks := make([]string, max(m.windowSize(), 0))
-		return lg.JoinVertical(lg.Left, append([]string{rule, header, rule}, blanks...)...)
-	}
+	rows := append([]string{rule, header, rule}, dataRows...)
+	return lg.JoinVertical(lg.Left, rows...)
+}
 
+// foodRows renders the visible slice of foods as table rows, padded with blank
+// rows to a constant window height so the preview panel stays pinned to the
+// bottom regardless of how many foods match.
+func (m foodModel) foodRows() []string {
+	size := m.windowSize()
 	start := m.windowStart
-	end := min(start+m.windowSize(), len(m.visibleFoods))
+	end := min(start+size, len(m.visibleFoods))
 	visible := m.visibleFoods[start:end]
 
-	rows := make([]string, 0, len(visible)+3)
-	rows = append(rows, rule, header, rule)
+	rows := make([]string, 0, size)
 	for i, f := range visible {
 		cal := f.Calories.ToStringWithUnit(units.Kcal)
 		pro := f.Protein.ToStringWithUnit(units.Gram)
@@ -222,31 +246,29 @@ func (m foodModel) renderEntries() string {
 		if start+i == m.cursor {
 			row := lg.JoinHorizontal(lg.Top,
 				entrySelCursor.Render("  ▸ "),
-				entrySelNameStyle.Width(wName).Render(f.Name),
-				entrySelKcalStyle.Align(lg.Right).Width(wKcal).Render(cal),
-				entrySelCellStyle.Align(lg.Right).Width(wPro).Render(pro),
-				entrySelCellStyle.Align(lg.Right).Width(wCar).Render(car),
-				entrySelCellStyle.Align(lg.Right).Width(wFat).Render(fat),
+				entrySelNameStyle.Width(foodColName).Render(f.Name),
+				entrySelKcalStyle.Align(lg.Right).Width(foodColKcal).Render(cal),
+				entrySelCellStyle.Align(lg.Right).Width(foodColPro).Render(pro),
+				entrySelCellStyle.Align(lg.Right).Width(foodColCar).Render(car),
+				entrySelCellStyle.Align(lg.Right).Width(foodColFat).Render(fat),
 			)
 			rows = append(rows, row)
 			continue
 		}
 		row := lg.JoinHorizontal(lg.Top,
-			indent,
-			entryRowFgStyle.Width(wName).Render(f.Name),
-			entryRowFgStyle.Align(lg.Right).Width(wKcal).Render(cal),
-			entryRowFgStyle.Align(lg.Right).Width(wPro).Render(pro),
-			entryRowFgStyle.Align(lg.Right).Width(wCar).Render(car),
-			entryRowFgStyle.Align(lg.Right).Width(wFat).Render(fat),
+			foodColIndent,
+			entryRowFgStyle.Width(foodColName).Render(f.Name),
+			entryRowFgStyle.Align(lg.Right).Width(foodColKcal).Render(cal),
+			entryRowFgStyle.Align(lg.Right).Width(foodColPro).Render(pro),
+			entryRowFgStyle.Align(lg.Right).Width(foodColCar).Render(car),
+			entryRowFgStyle.Align(lg.Right).Width(foodColFat).Render(fat),
 		)
 		rows = append(rows, row)
 	}
-	// Pad the list region to a constant height so the preview panel stays
-	// pinned to the bottom regardless of how many rows match.
-	for pad := m.windowSize() - len(visible); pad > 0; pad-- {
+	for pad := size - len(visible); pad > 0; pad-- {
 		rows = append(rows, "")
 	}
-	return lg.JoinVertical(lg.Left, rows...)
+	return rows
 }
 
 // renderPreview draws the bottom panel for the food under the cursor: a labeled
@@ -293,10 +315,13 @@ func macroPreviewBar(t units.Tenths, label string, c color.Color) string {
 	return lg.JoinHorizontal(lg.Top, bar, val)
 }
 
+// windowSize is the number of food rows that fit in the scroll window, derived
+// by measuring the rendered fixed chrome (search row, table header, preview)
+// and subtracting from the content height — so changing a chrome row can't
+// silently desync the window the way a hand-counted constant would.
 func (m foodModel) windowSize() int {
-	// search row + blank (2) + table header block (3) + blank + preview (7).
-	const reserved = 12
-	return max(1, m.contentH-reserved)
+	chromeH := lg.Height(m.frame(m.renderFoodTable(nil)))
+	return max(1, m.contentH-chromeH)
 }
 
 const searchPrefix = "Search:   / "
@@ -306,7 +331,7 @@ func (m foodModel) Cursor() *tea.Cursor {
 		return m.form.Cursor()
 	}
 	x := lg.Width(searchPrefix) + lg.Width(m.searchQuery) - 1
-	return tea.NewCursor(3+x, 3)
+	return tea.NewCursor(contentOriginX+x, contentOriginY)
 }
 
 func (m foodModel) Chrome() Chrome {
@@ -336,6 +361,9 @@ func (m foodModel) Keybindings() []KeyHint {
 func (m foodModel) loadFoods() tea.Cmd {
 	return func() tea.Msg {
 		rows, err := m.store.ListFoods(context.Background())
+		if err != nil {
+			err = fmt.Errorf("loading foods: %w", err)
+		}
 		return foodsLoadedMsg{foods: rows, err: err}
 	}
 }

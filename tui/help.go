@@ -29,7 +29,7 @@ func newHelpModal(title string, hints []KeyHint) helpModal {
 func (m helpModal) Init() tea.Cmd { return nil }
 
 func (m helpModal) Update(msg tea.Msg) (Modal, tea.Cmd) {
-	if _, ok := msg.(tea.KeyMsg); ok {
+	if _, ok := msg.(tea.KeyPressMsg); ok {
 		return m, DismissModal()
 	}
 	return m, nil

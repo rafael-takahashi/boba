@@ -98,6 +98,16 @@ func (m dashboardModel) Update(msg tea.Msg) (dashboardModel, tea.Cmd) {
 }
 
 func (m dashboardModel) View() string {
+	visible, start := m.windowedEntries()
+	return m.frame(m.renderEntries(visible, start))
+}
+
+// frame wraps the fixed dashboard chrome (macro bars, headers, totals line)
+// around a rendered entries table. Calling it with an empty table —
+// m.renderEntries(nil, 0) — yields the fixed-chrome height that windowSize
+// measures against, so the scroll window can never drift out of sync with the
+// rows actually drawn here.
+func (m dashboardModel) frame(table string) string {
 	macroTitle := dashSectionTitle.Render("today's macros")
 
 	totals := m.totals()
@@ -107,8 +117,6 @@ func (m dashboardModel) View() string {
 		{label: "Carbs", current: totals.carbs, target: m.targets.Carbs, unit: units.Gram, color: colorCarbs},
 		{label: "Fat", current: totals.fat, target: m.targets.Fat, unit: units.Gram, color: colorFat},
 	})
-
-	entries := m.renderEntries()
 
 	remaining := dashRowMuted.Render("remaining today  ·  ") +
 		dashSummaryValue.Render(fmt.Sprintf("%s kcal", (m.targets.Calories-totals.calories).ToString())) +
@@ -127,10 +135,18 @@ func (m dashboardModel) View() string {
 		"",
 		m.renderEntriesHeader(),
 		"",
-		entries,
+		table,
 		"",
 		remaining,
 	)
+}
+
+// windowedEntries returns the slice of entries currently visible in the scroll
+// window plus its start offset (needed to map row index back to the cursor).
+func (m dashboardModel) windowedEntries() (visible []stubEntry, start int) {
+	start = m.windowStart
+	end := min(start+m.windowSize(), len(m.entries))
+	return m.entries[start:end], start
 }
 
 // renderEntriesHeader draws the labeled rule that separates the macro bars from
@@ -145,7 +161,11 @@ func (m dashboardModel) renderEntriesHeader() string {
 		entrySepStyle.Render(" "+strings.Repeat("─", dashes))
 }
 
-func (m dashboardModel) renderEntries() string {
+// renderEntries draws the entries table for the given already-windowed slice.
+// start is the slice's offset into m.entries, used to test each row against the
+// cursor. Passing (nil, 0) renders just the table frame (header + total rows),
+// which frame uses to measure fixed-chrome height.
+func (m dashboardModel) renderEntries(visible []stubEntry, start int) string {
 	const (
 		wTime    = 7
 		wFood    = 26
@@ -167,10 +187,6 @@ func (m dashboardModel) renderEntries() string {
 		entryHeaderStyle.Align(lg.Right).Width(wCarbs).Render("carbs"),
 		entryHeaderStyle.Align(lg.Right).Width(wFat).Render("fat"),
 	)
-
-	start := m.windowStart
-	end := min(start+m.windowSize(), len(m.entries))
-	visible := m.entries[start:end]
 
 	rows := make([]string, 0, len(visible)+5)
 	rows = append(rows, rule, header, rule)
@@ -275,11 +291,11 @@ func (m dashboardModel) Keybindings() []KeyHint {
 
 func (m dashboardModel) Cursor() *tea.Cursor { return nil }
 
+// windowSize is the number of entry rows that fit in the scroll window. It's
+// derived by measuring the rendered fixed chrome (everything but the data rows)
+// and subtracting from the content height, so adding or removing a chrome row
+// can't silently desync the window the way a hand-counted constant would.
 func (m dashboardModel) windowSize() int {
-	// Internal chrome above + below the data list:
-	//   macroTitle (1) + blank (1) + bars (4) + blank (1) +
-	//   entries rule (1) + blank (1) + table rule/header/rule (3) +
-	//   separator (1) + total row (1) + blank (1) + remaining (1).
-	const internalChrome = 16
-	return max(1, m.contentH-internalChrome)
+	chromeH := lg.Height(m.frame(m.renderEntries(nil, 0)))
+	return max(1, m.contentH-chromeH)
 }

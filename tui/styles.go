@@ -171,8 +171,4 @@ var (
 	addDot        = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
 	addSelKcalVal = lg.NewStyle().Foreground(colorAmber).Bold(true).Background(colorPanelBg)
 	addMacroVal   = lg.NewStyle().Foreground(colorFgDim).Background(colorPanelBg)
-
-	addKeyNeutral = lg.NewStyle().Foreground(colorCream).Background(colorFgFaint).Bold(true)
-	addKeyPrimary = lg.NewStyle().Foreground(lg.Color("#1a1208")).Background(colorAmber).Bold(true)
-	addHintLabel  = lg.NewStyle().Foreground(colorFgDim).Background(colorPanelBg)
 )

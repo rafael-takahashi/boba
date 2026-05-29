@@ -16,7 +16,7 @@ type Confirm struct {
 func (m Confirm) Init() tea.Cmd { return nil }
 
 func (m Confirm) Update(msg tea.Msg) (Modal, tea.Cmd) {
-	k, ok := msg.(tea.KeyMsg)
+	k, ok := msg.(tea.KeyPressMsg)
 	if !ok {
 		return m, nil
 	}

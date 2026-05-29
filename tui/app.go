@@ -23,6 +23,17 @@ const (
 	belowH  = 2
 	borderH = 2
 	chromeH = 2
+	// sideInsetW = the body box's horizontal inset: Padding(0, 2) on each side
+	// (4) plus the 2 border columns. Subtract from the terminal width to get the
+	// usable inner content width.
+	sideInsetW = 6
+
+	// Screen-space origin of the active view's content (top-left cell of the
+	// view, after the box border, padding, chrome row and blank row). Views that
+	// place a real terminal cursor — e.g. the foods search — derive from these so
+	// the cursor follows the layout instead of hardcoding it.
+	contentOriginX = sideInsetW / 2      // left border (1) + left padding (2)
+	contentOriginY = borderH/2 + chromeH // top border (1) + chrome row + blank row
 )
 
 type App struct {
@@ -37,7 +48,6 @@ type App struct {
 	dbPath        string
 	version       string
 	targets       config.Targets
-	lastErr       error
 }
 
 func NewApp(store *db.Store, dbPath, version string, targets config.Targets) App {
@@ -65,17 +75,12 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.importOFF, _ = a.importOFF.Update(ws)
 
 		cs := contentSizeMsg{
-			width:  max(a.width-6, 1),
+			width:  max(a.width-sideInsetW, 1),
 			height: max(a.height-belowH-borderH-chromeH, 1),
 		}
 		a.dashboard, _ = a.dashboard.Update(cs)
 		a.foods, _ = a.foods.Update(cs)
 		a.importOFF, _ = a.importOFF.Update(cs)
-		return a, nil
-	}
-
-	if e, ok := msg.(errMsg); ok {
-		a.lastErr = e.err
 		return a, nil
 	}
 
@@ -104,10 +109,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, cmd
 	}
 
-	if k, ok := msg.(tea.KeyMsg); ok {
-		if a.lastErr != nil {
-			a.lastErr = nil
-		}
+	if k, ok := msg.(tea.KeyPressMsg); ok {
 		switch k.String() {
 		case "ctrl+c", "q":
 			return a, tea.Quit
@@ -142,7 +144,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (a App) View() tea.View {
 	hints := "  " + renderHints(a.activeKeybindings())
 
-	innerW := max(a.width-6, 1)
+	innerW := max(a.width-sideInsetW, 1)
 	innerH := max(a.height-belowH-borderH, 1)
 
 	c := a.activeChrome()

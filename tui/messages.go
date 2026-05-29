@@ -34,11 +34,6 @@ type importedFoodMsg struct {
 	food food.Food
 }
 
-// errMsg surfaces an async error to the status bar.
-type errMsg struct {
-	err error
-}
-
 // openModalMsg asks the root to present a modal. Used by views that need to
 // pop a confirm/quick-add overlay without owning the modal lifecycle.
 type openModalMsg struct {

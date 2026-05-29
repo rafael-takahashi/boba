@@ -38,7 +38,7 @@ type entryGramsEditedMsg struct {
 func (m editGramsModal) Init() tea.Cmd { return nil }
 
 func (m editGramsModal) Update(msg tea.Msg) (Modal, tea.Cmd) {
-	k, ok := msg.(tea.KeyMsg)
+	k, ok := msg.(tea.KeyPressMsg)
 	if !ok {
 		return m, nil
 	}
@@ -84,7 +84,7 @@ func (m editGramsModal) View() string {
 		addGramsValue.Render(m.grams),
 		addCaret.Render(" "),
 	)
-	lines := []string{addTitle.Render("edit entry"), "", context, "", grams, "", m.hints()}
+	lines := []string{addTitle.Render("edit entry"), "", context, "", grams}
 
 	maxW := 0
 	for _, l := range lines {
@@ -96,21 +96,6 @@ func (m editGramsModal) View() string {
 		lines[i] = addPanelFill.Width(maxW).Render(l)
 	}
 	return modalPanelStyle.Render(lg.JoinVertical(lg.Left, lines...))
-}
-
-func (m editGramsModal) hints() string {
-	gap := addPanelFill.Render("   ")
-	pill := func(key, label string, primary bool) string {
-		chip := addKeyNeutral
-		if primary {
-			chip = addKeyPrimary
-		}
-		return chip.Render(" "+key+" ") + addHintLabel.Render(" "+label)
-	}
-	return lg.JoinHorizontal(lg.Top,
-		pill("⏎", "save", true), gap,
-		pill("esc", "cancel", false),
-	)
 }
 
 func (m editGramsModal) Keybindings() []KeyHint {
