@@ -19,6 +19,13 @@ type entryStore interface {
 	DeleteEntry(ctx context.Context, id int64) error
 }
 
+type dateChangedMsg struct{ date time.Time }
+
+type entriesLoadedMsg struct {
+	entries []domain.Entry
+	err     error
+}
+
 type dashboardModel struct {
 	store       entryStore
 	viewedDate  time.Time
@@ -31,25 +38,12 @@ type dashboardModel struct {
 	loadErr     error
 }
 
-type dateChangedMsg struct{ date time.Time }
-
-type entriesLoadedMsg struct {
-	entries []domain.Entry
-	err     error
-}
-
 func newDashboard(store entryStore, targets config.Targets) dashboardModel {
 	return dashboardModel{
 		viewedDate: time.Now(),
 		store:      store,
 		targets:    targets,
 	}
-}
-
-func dayBounds(t time.Time) (from, to time.Time) {
-	y, mo, d := t.Date()
-	from = time.Date(y, mo, d, 0, 0, 0, 0, t.Location())
-	return from, from.AddDate(0, 0, 1)
 }
 
 func (m dashboardModel) loadEntries() tea.Cmd {
@@ -145,6 +139,31 @@ func (m dashboardModel) Update(msg tea.Msg) (dashboardModel, tea.Cmd) {
 func (m dashboardModel) View() string {
 	visible, start := m.windowedEntries()
 	return m.frame(m.renderEntries(visible, start))
+}
+
+func (m dashboardModel) Chrome() Chrome {
+	return brandChrome(m.viewedDate)
+}
+
+func (m dashboardModel) Cursor() *tea.Cursor { return nil }
+
+func (m dashboardModel) Keybindings() []KeyHint {
+	return []KeyHint{
+		{Key: "ctrl+a", Label: "add"},
+		{Key: "ctrl+e", Label: "edit"},
+		{Key: "ctrl+d", Label: "delete"},
+		{Key: "ctrl+f", Label: "foods"},
+		{Key: "↑/↓", Label: "move"},
+		{Key: "←→", Label: "date"},
+	}
+}
+
+// --- helpers ---
+
+func dayBounds(t time.Time) (from, to time.Time) {
+	y, mo, d := t.Date()
+	from = time.Date(y, mo, d, 0, 0, 0, 0, t.Location())
+	return from, from.AddDate(0, 0, 1)
 }
 
 func (m dashboardModel) frame(table string) string {
@@ -276,6 +295,10 @@ func (m dashboardModel) renderEntries(visible []domain.Entry, start int) string 
 	return lg.JoinVertical(lg.Left, rows...)
 }
 
+type macroTotals struct {
+	calories, protein, carbs, fat units.Tenths
+}
+
 func entryTotals(e domain.Entry) macroTotals {
 	scale := func(per100 units.Tenths) units.Tenths {
 		return units.Tenths(int64(per100) * int64(e.Grams) / 1000)
@@ -286,10 +309,6 @@ func entryTotals(e domain.Entry) macroTotals {
 		carbs:    scale(e.Food.Carbs),
 		fat:      scale(e.Food.Fat),
 	}
-}
-
-type macroTotals struct {
-	calories, protein, carbs, fat units.Tenths
 }
 
 func (m dashboardModel) totals() macroTotals {
@@ -303,23 +322,6 @@ func (m dashboardModel) totals() macroTotals {
 	}
 	return t
 }
-
-func (m dashboardModel) Chrome() Chrome {
-	return brandChrome(m.viewedDate)
-}
-
-func (m dashboardModel) Keybindings() []KeyHint {
-	return []KeyHint{
-		{Key: "ctrl+a", Label: "add"},
-		{Key: "ctrl+e", Label: "edit"},
-		{Key: "ctrl+d", Label: "delete"},
-		{Key: "ctrl+f", Label: "foods"},
-		{Key: "↑/↓", Label: "move"},
-		{Key: "←→", Label: "date"},
-	}
-}
-
-func (m dashboardModel) Cursor() *tea.Cursor { return nil }
 
 func (m dashboardModel) windowSize() int {
 	chromeH := lg.Height(m.frame(m.renderEntries(nil, 0)))
