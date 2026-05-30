@@ -129,15 +129,13 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 			}
 			return m, nil
 		default:
-			if len(m.searchQuery) > maxSearchLength {
+			if utf8.RuneCountInString(m.searchQuery) >= maxSearchLength {
 				return m, nil
 			}
-			s := msg.String()
-			if s == "space" {
-				m.searchQuery += " "
-				m.refresh()
-			} else if utf8.RuneCountInString(s) == 1 {
-				m.searchQuery += s
+			// msg.Text holds the literal characters typed (empty for non-text
+			// keys); msg.String() is a keybinding label and mangles non-ASCII.
+			if msg.Text != "" {
+				m.searchQuery += msg.Text
 				m.refresh()
 			}
 			return m, nil

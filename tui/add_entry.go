@@ -176,15 +176,11 @@ func (m addEntryModal) updateSearch(k tea.KeyPressMsg) (Modal, tea.Cmd) {
 			m.query = m.query[:len(m.query)-1]
 			m.refresh()
 		}
-	case "space":
-		if len(m.query) < maxSearchLength {
-			m.query += " "
-			m.refresh()
-		}
 	default:
-		s := k.String()
-		if len(m.query) < maxSearchLength && utf8.RuneCountInString(s) == 1 {
-			m.query += s
+		// k.Text holds the literal characters typed (empty for non-text keys,
+		// " " for space); k.String() is a keybinding label and mangles non-ASCII.
+		if k.Text != "" && utf8.RuneCountInString(m.query) < maxSearchLength {
+			m.query += k.Text
 			m.refresh()
 		}
 	}
