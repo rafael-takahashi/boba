@@ -8,9 +8,8 @@ import (
 )
 
 type KeyHint struct {
-	Key     string
-	Label   string
-	Primary bool
+	Key   string
+	Label string
 }
 
 type Keybinder interface {
@@ -57,9 +56,6 @@ func renderHints(hints []KeyHint) string {
 	parts := make([]string, 0, len(hints))
 	for _, h := range hints {
 		chip := hintNeutralKey
-		if h.Primary {
-			chip = hintPrimaryKey
-		}
 		parts = append(parts, chip.Render(h.Key)+hintLabelDim.Render(" "+h.Label))
 	}
 	sep := hintLabelDim.Render("  ")

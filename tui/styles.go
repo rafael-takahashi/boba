@@ -63,7 +63,6 @@ var (
 	formHintLabelStyle   = lg.NewStyle().Foreground(colorFgDim)
 
 	// Footer hint pills (the row of `[chip] label …`).
-	hintPrimaryKey = lg.NewStyle().Foreground(lg.Color("#1a1208")).Background(colorAmber).Bold(true).Padding(0, 1)
 	hintNeutralKey = lg.NewStyle().Foreground(colorCream).Background(colorFgFaint).Bold(true).Padding(0, 1)
 	hintLabelDim   = lg.NewStyle().Foreground(colorFgDim)
 

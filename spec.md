@@ -64,10 +64,10 @@ This means a Go function deeper than the view that takes an `int` representing g
 CREATE TABLE foods (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     name        TEXT    NOT NULL UNIQUE,
-    calories    INTEGER NOT NULL,  -- tenths of a kcal, per 100g
-    protein     INTEGER NOT NULL,  -- tenths of a gram, per 100g
-    carbs       INTEGER NOT NULL,  -- tenths of a gram, per 100g
-    fat         INTEGER NOT NULL,  -- tenths of a gram, per 100g
+    calories    INTEGER NOT NULL,
+    protein     INTEGER NOT NULL,
+    carbs       INTEGER NOT NULL,
+    fat         INTEGER NOT NULL,
     created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 ```
@@ -78,7 +78,7 @@ CREATE TABLE foods (
 CREATE TABLE entries (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     food_id     INTEGER NOT NULL REFERENCES foods(id),
-    grams       INTEGER NOT NULL,  -- tenths of a gram
+    grams       INTEGER NOT NULL,
     logged_at   DATE    NOT NULL DEFAULT (date('now')),
     created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
 );

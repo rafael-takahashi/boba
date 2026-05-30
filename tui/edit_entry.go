@@ -112,7 +112,7 @@ func (m editGramsModal) View() string {
 
 func (m editGramsModal) Keybindings() []KeyHint {
 	return []KeyHint{
-		{Key: "⏎", Label: "save", Primary: true},
+		{Key: "⏎", Label: "save"},
 		{Key: "esc", Label: "cancel"},
 	}
 }

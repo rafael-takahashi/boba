@@ -134,7 +134,7 @@ func (m importOFFModel) Cursor() *tea.Cursor { return nil }
 func (m importOFFModel) Keybindings() []KeyHint {
 	return []KeyHint{
 		{Key: "↑↓", Label: "select"},
-		{Key: "⏎", Label: "use", Primary: true},
+		{Key: "⏎", Label: "use"},
 		{Key: "tab", Label: "switch field"},
 		{Key: "esc", Label: "back"},
 	}

@@ -204,8 +204,8 @@ func (m foodFormModel) Keybindings() []KeyHint {
 	return []KeyHint{
 		{Key: "tab", Label: "next field"},
 		{Key: "shift-tab", Label: "prev field"},
-		{Key: "⏎", Label: "save", Primary: true},
-		{Key: "ctrl-o", Label: "import from open food facts", Primary: true},
+		{Key: "⏎", Label: "save"},
+		{Key: "ctrl-o", Label: "import from open food facts"},
 		{Key: "esc", Label: "cancel"},
 	}
 }

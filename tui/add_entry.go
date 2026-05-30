@@ -135,14 +135,14 @@ func (m addEntryModal) View() string {
 func (m addEntryModal) Keybindings() []KeyHint {
 	if m.gramsFocused {
 		return []KeyHint{
-			{Key: "⏎", Label: "add", Primary: true},
+			{Key: "⏎", Label: "add"},
 			{Key: "shift+tab", Label: "back"},
 			{Key: "esc", Label: "cancel"},
 		}
 	}
 	return []KeyHint{
 		{Key: "↑↓", Label: "select"},
-		{Key: "tab", Label: "grams", Primary: true},
+		{Key: "tab", Label: "grams"},
 		{Key: "esc", Label: "cancel"},
 	}
 }

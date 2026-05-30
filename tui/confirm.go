@@ -65,7 +65,7 @@ func (m Confirm) View() string {
 
 func (m Confirm) Keybindings() []KeyHint {
 	return []KeyHint{
-		{Key: "y", Label: "confirm", Primary: true},
+		{Key: "y", Label: "confirm"},
 		{Key: "n", Label: "cancel"},
 		{Key: "esc", Label: "dismiss"},
 	}
