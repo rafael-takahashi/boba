@@ -67,6 +67,35 @@ Because `Update` returns the concrete type, delegation is
 
 ---
 
+## File layout (every model file)
+
+Each view/modal file follows the same top-to-bottom order, so the lifecycle is
+always in the same place and you don't hunt for it among helpers:
+
+1. **interface(s) + message types** — the store seam ([Store
+   interfaces](#store-interfaces)) and any view-local messages.
+2. **the struct** (+ widget-only consts that belong to it, e.g. the `pick*`
+   list-box geometry in `add_entry.go`).
+3. **constructor** (`newFoodModel`, …).
+4. **store wiring** — the `tea.Cmd` makers that talk to the store
+   (`loadFoods`, `insertCmd`, `updateCmd`, `saveCmd`, `loadEntries`).
+5. **the skeleton block** — the interface methods, fixed order:
+   `Init`, `Update`, `View`, `Chrome`, `Cursor`, `Keybindings`. A model skips
+   any it doesn't implement; nothing else reorders.
+6. `// --- helpers ---`
+7. **everything else** — render helpers, `refresh`/`windowSize`, auxiliary
+   types (`macroTotals`, `offResult`) and free functions (`validateNumeric`,
+   `padR`).
+
+The rule that keeps it consistent: **an interface method that recurs across
+files is skeleton, not helper** — even one-liners like `Cursor()` live in the
+block, not scattered below. `confirm.go` and `help.go` are the small cases
+(no helpers); they still lead with the skeleton.
+
+This is a convention, not enforced by tooling — hold the line in review.
+
+---
+
 ## Secondary screens: two mechanisms (know which is which)
 
 There are **two ways** a secondary screen appears:
@@ -109,10 +138,9 @@ Two tiers of messages:
   `openImportRequestedMsg`, `importedFoodMsg`, …). These cross the App boundary.
 - **View-local** live in the view's own file (`foodsLoadedMsg` in `food.go`,
   `entriesLoadedMsg`/`dateChangedMsg` in `dashboard.go`).
-  `dismissFormMsg`/`foodSavedMsg` (declared in `food_form.go`) and
-  `entrySavedMsg` (declared in `add_entry.go`, also fired by `edit_entry.go`'s
-  update) are consumed by `App` — it owns the modal/form lifecycle, so they
-  straddle the line.
+  `foodSavedMsg` (declared in `food_form.go`) and `entrySavedMsg` (declared in
+  `add_entry.go`, also fired by `edit_entry.go`'s update) are consumed by `App`
+  — it owns the modal/form lifecycle, so they straddle the line.
 
 Convention: message types are **unexported structs**, named `<thing><verb>Msg`.
 

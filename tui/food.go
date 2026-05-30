@@ -20,6 +20,11 @@ type foodStore interface {
 	DeleteFood(ctx context.Context, id int64) error
 }
 
+type foodsLoadedMsg struct {
+	foods []domain.Food
+	err   error
+}
+
 type foodModel struct {
 	store        foodStore
 	allFoods     []domain.Food
@@ -32,13 +37,18 @@ type foodModel struct {
 	loadErr      error
 }
 
-type foodsLoadedMsg struct {
-	foods []domain.Food
-	err   error
-}
-
 func newFoodModel(store foodStore) foodModel {
 	return foodModel{store: store}
+}
+
+func (m foodModel) loadFoods() tea.Cmd {
+	return func() tea.Msg {
+		rows, err := m.store.ListFoods(context.Background())
+		if err != nil {
+			err = fmt.Errorf("loading foods: %w", err)
+		}
+		return foodsLoadedMsg{foods: rows, err: err}
+	}
 }
 
 func (m foodModel) Init() tea.Cmd {
@@ -144,6 +154,34 @@ func (m foodModel) View() string {
 
 	return m.frame(m.renderFoodTable(m.foodRows()))
 }
+
+func (m foodModel) Chrome() Chrome {
+	left := chromeTitleStyle.Render("Foods") +
+		chromeBorderStyle.Render(" · ") +
+		chromeSubtitleStyle.Render("local library")
+	right := chromeRightStyle.Render(fmt.Sprintf("%d items", len(m.allFoods)))
+	return Chrome{Left: left, Right: right}
+}
+
+const searchPrefix = "Search:   / "
+
+func (m foodModel) Cursor() *tea.Cursor {
+	x := lg.Width(searchPrefix) + lg.Width(m.searchQuery) - 1
+	return tea.NewCursor(contentOriginX+x, contentOriginY)
+}
+
+func (m foodModel) Keybindings() []KeyHint {
+	return []KeyHint{
+		{Key: "ctrl+a", Label: "add"},
+		{Key: "ctrl+e", Label: "edit"},
+		{Key: "ctrl+d", Label: "delete"},
+		{Key: "ctrl+o", Label: "import from open food facts"},
+		{Key: "↑/↓", Label: "move"},
+		{Key: "esc", Label: "back"},
+	}
+}
+
+// --- helpers ---
 
 // frame wraps the fixed foods chrome (search row, preview panel) around a
 // rendered food table. Calling it with an empty data region —
@@ -302,42 +340,6 @@ func macroPreviewBar(t units.Tenths, label string, c color.Color) string {
 func (m foodModel) windowSize() int {
 	chromeH := lg.Height(m.frame(m.renderFoodTable(nil)))
 	return max(1, m.contentH-chromeH)
-}
-
-const searchPrefix = "Search:   / "
-
-func (m foodModel) Cursor() *tea.Cursor {
-	x := lg.Width(searchPrefix) + lg.Width(m.searchQuery) - 1
-	return tea.NewCursor(contentOriginX+x, contentOriginY)
-}
-
-func (m foodModel) Chrome() Chrome {
-	left := chromeTitleStyle.Render("Foods") +
-		chromeBorderStyle.Render(" · ") +
-		chromeSubtitleStyle.Render("local library")
-	right := chromeRightStyle.Render(fmt.Sprintf("%d items", len(m.allFoods)))
-	return Chrome{Left: left, Right: right}
-}
-
-func (m foodModel) Keybindings() []KeyHint {
-	return []KeyHint{
-		{Key: "ctrl+a", Label: "add"},
-		{Key: "ctrl+e", Label: "edit"},
-		{Key: "ctrl+d", Label: "delete"},
-		{Key: "ctrl+o", Label: "import from open food facts"},
-		{Key: "↑/↓", Label: "move"},
-		{Key: "esc", Label: "back"},
-	}
-}
-
-func (m foodModel) loadFoods() tea.Cmd {
-	return func() tea.Msg {
-		rows, err := m.store.ListFoods(context.Background())
-		if err != nil {
-			err = fmt.Errorf("loading foods: %w", err)
-		}
-		return foodsLoadedMsg{foods: rows, err: err}
-	}
 }
 
 func (m *foodModel) refresh() {

@@ -35,6 +35,14 @@ func newEditGramsModal(store entryUpdater, id int64, food string, grams units.Te
 	}
 }
 
+func (m editGramsModal) updateCmd(grams units.Tenths) tea.Cmd {
+	store := m.store
+	id := m.id
+	return func() tea.Msg {
+		return entrySavedMsg{err: store.UpdateEntry(context.Background(), id, grams)}
+	}
+}
+
 func (m editGramsModal) Init() tea.Cmd { return nil }
 
 func (m editGramsModal) Update(msg tea.Msg) (Modal, tea.Cmd) {
@@ -71,14 +79,6 @@ func (m editGramsModal) Update(msg tea.Msg) (Modal, tea.Cmd) {
 		}
 	}
 	return m, nil
-}
-
-func (m editGramsModal) updateCmd(grams units.Tenths) tea.Cmd {
-	store := m.store
-	id := m.id
-	return func() tea.Msg {
-		return entrySavedMsg{err: store.UpdateEntry(context.Background(), id, grams)}
-	}
 }
 
 func (m editGramsModal) View() string {

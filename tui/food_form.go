@@ -14,13 +14,13 @@ import (
 	"github.com/rafael-takahashi/boba/units"
 )
 
-type foodSavedMsg struct {
-	err error
-}
-
 type foodWriter interface {
 	InsertFood(ctx context.Context, f domain.Food) error
 	UpdateFood(ctx context.Context, id int64, f domain.Food) error
+}
+
+type foodSavedMsg struct {
+	err error
 }
 
 type foodFormModel struct {
@@ -70,6 +70,19 @@ func newFoodForm(store foodWriter, original *domain.Food) foodFormModel {
 	}
 
 	return foodFormModel{inputs: inputs, original: original, store: store}
+}
+
+func (m foodFormModel) saveCmd() tea.Cmd {
+	f := toFood(m.inputs)
+	store := m.store
+	original := m.original
+	return func() tea.Msg {
+		ctx := context.Background()
+		if original == nil {
+			return foodSavedMsg{err: store.InsertFood(ctx, f)}
+		}
+		return foodSavedMsg{err: store.UpdateFood(ctx, original.ID, f)}
+	}
 }
 
 func (m foodFormModel) Init() tea.Cmd {
@@ -183,6 +196,10 @@ func (m foodFormModel) Chrome() Chrome {
 	return Chrome{Left: left, Right: right}
 }
 
+func (m foodFormModel) Cursor() *tea.Cursor {
+	return nil
+}
+
 func (m foodFormModel) Keybindings() []KeyHint {
 	return []KeyHint{
 		{Key: "tab", Label: "next field"},
@@ -193,9 +210,7 @@ func (m foodFormModel) Keybindings() []KeyHint {
 	}
 }
 
-func (m foodFormModel) Cursor() *tea.Cursor {
-	return nil
-}
+// --- helpers ---
 
 func (m foodFormModel) isValid() bool {
 	if strings.TrimSpace(m.inputs[fName].Value()) == "" {
@@ -213,17 +228,10 @@ func (m foodFormModel) isValid() bool {
 	return true
 }
 
-func (m foodFormModel) saveCmd() tea.Cmd {
-	f := toFood(m.inputs)
-	store := m.store
-	original := m.original
-	return func() tea.Msg {
-		ctx := context.Background()
-		if original == nil {
-			return foodSavedMsg{err: store.InsertFood(ctx, f)}
-		}
-		return foodSavedMsg{err: store.UpdateFood(ctx, original.ID, f)}
-	}
+func (m *foodFormModel) cycleFocus(dir int) tea.Cmd {
+	m.inputs[m.focused].Blur()
+	m.focused = (m.focused + dir + len(m.inputs)) % len(m.inputs)
+	return m.inputs[m.focused].Focus()
 }
 
 func toFood(formFields []textinput.Model) domain.Food {
@@ -247,12 +255,6 @@ func validateNumeric(s string) error {
 		return errors.New("not numeric")
 	}
 	return nil
-}
-
-func (m *foodFormModel) cycleFocus(dir int) tea.Cmd {
-	m.inputs[m.focused].Blur()
-	m.focused = (m.focused + dir + len(m.inputs)) % len(m.inputs)
-	return m.inputs[m.focused].Focus()
 }
 
 func dismissFormCmd() tea.Msg { return dismissFormMsg{} }

@@ -37,8 +37,7 @@ type addEntryModal struct {
 }
 
 // List-box geometry. Set the column widths; pickInnerW (the body width between
-// the box's │ borders) is their sum, so the box can never drift out of square —
-// to widen the names, just bump pickColName.
+// the box's │ borders) is their sum.
 const (
 	pickColCur   = 4
 	pickColName  = 30
@@ -66,6 +65,13 @@ func (m addEntryModal) loadFoods() tea.Cmd {
 	}
 }
 
+func (m addEntryModal) insertCmd(foodID int64, grams units.Tenths) tea.Cmd {
+	store := m.store
+	return func() tea.Msg {
+		return entrySavedMsg{err: store.InsertEntry(context.Background(), foodID, grams)}
+	}
+}
+
 func (m addEntryModal) Init() tea.Cmd {
 	return m.loadFoods()
 }
@@ -88,6 +94,60 @@ func (m addEntryModal) Update(msg tea.Msg) (Modal, tea.Cmd) {
 	}
 	return m, nil
 }
+
+func (m addEntryModal) View() string {
+	lines := []string{addTitle.Render("add entry"), "", m.searchRow(), ""}
+	lines = append(lines, m.listBox()...)
+	if len(m.matches) > 0 {
+		lines = append(lines, "", m.selectedLine(m.matches[m.cursor]))
+	}
+	if m.gramsFocused {
+		lines = append(lines, "", m.gramsRow())
+	}
+	if m.saveErr != nil {
+		lines = append(lines, "", addErrStyle.Render("add failed: "+m.saveErr.Error()))
+	} else if m.loadErr != nil {
+		lines = append(lines, "", addErrStyle.Render(m.loadErr.Error()))
+	}
+
+	// Pad every line to a width that holds the widest possible content, so the
+	// panel stays a fixed width regardless of which foods the filter shows or
+	// which one is selected. The "selected:" line is the widest line and varies
+	// per food, so size against the whole (immutable) catalog, not the current
+	// matches.
+	maxW := 0
+	for _, l := range lines {
+		if w := lg.Width(l); w > maxW {
+			maxW = w
+		}
+	}
+	for _, mt := range m.catalog {
+		if w := lg.Width(m.selectedLine(mt)); w > maxW {
+			maxW = w
+		}
+	}
+	for i, l := range lines {
+		lines[i] = addPanelFill.Width(maxW).Render(l)
+	}
+	return modalPanelStyle.Render(lg.JoinVertical(lg.Left, lines...))
+}
+
+func (m addEntryModal) Keybindings() []KeyHint {
+	if m.gramsFocused {
+		return []KeyHint{
+			{Key: "⏎", Label: "add", Primary: true},
+			{Key: "shift+tab", Label: "back"},
+			{Key: "esc", Label: "cancel"},
+		}
+	}
+	return []KeyHint{
+		{Key: "↑↓", Label: "select"},
+		{Key: "tab", Label: "grams", Primary: true},
+		{Key: "esc", Label: "cancel"},
+	}
+}
+
+// --- helpers ---
 
 func (m addEntryModal) updateSearch(k tea.KeyPressMsg) (Modal, tea.Cmd) {
 	switch k.String() {
@@ -162,13 +222,6 @@ func (m addEntryModal) updateGrams(k tea.KeyPressMsg) (Modal, tea.Cmd) {
 	return m, nil
 }
 
-func (m addEntryModal) insertCmd(foodID int64, grams units.Tenths) tea.Cmd {
-	store := m.store
-	return func() tea.Msg {
-		return entrySavedMsg{err: store.InsertEntry(context.Background(), foodID, grams)}
-	}
-}
-
 func (m *addEntryModal) refresh() {
 	q := strings.ToLower(m.query)
 	if q == "" {
@@ -184,43 +237,6 @@ func (m *addEntryModal) refresh() {
 	}
 	m.cursor = 0
 	m.windowStart = 0
-}
-
-func (m addEntryModal) View() string {
-	lines := []string{addTitle.Render("add entry"), "", m.searchRow(), ""}
-	lines = append(lines, m.listBox()...)
-	if len(m.matches) > 0 {
-		lines = append(lines, "", m.selectedLine(m.matches[m.cursor]))
-	}
-	if m.gramsFocused {
-		lines = append(lines, "", m.gramsRow())
-	}
-	if m.saveErr != nil {
-		lines = append(lines, "", addErrStyle.Render("add failed: "+m.saveErr.Error()))
-	} else if m.loadErr != nil {
-		lines = append(lines, "", addErrStyle.Render(m.loadErr.Error()))
-	}
-
-	// Pad every line to a width that holds the widest possible content, so the
-	// panel stays a fixed width regardless of which foods the filter shows or
-	// which one is selected. The "selected:" line is the widest line and varies
-	// per food, so size against the whole (immutable) catalog, not the current
-	// matches.
-	maxW := 0
-	for _, l := range lines {
-		if w := lg.Width(l); w > maxW {
-			maxW = w
-		}
-	}
-	for _, mt := range m.catalog {
-		if w := lg.Width(m.selectedLine(mt)); w > maxW {
-			maxW = w
-		}
-	}
-	for i, l := range lines {
-		lines[i] = addPanelFill.Width(maxW).Render(l)
-	}
-	return modalPanelStyle.Render(lg.JoinVertical(lg.Left, lines...))
 }
 
 func (m addEntryModal) searchRow() string {
@@ -309,19 +325,4 @@ func (m addEntryModal) selectedLine(f domain.Food) string {
 		addSelKcalVal.Render(f.Calories.ToString()+" kcal/100g"), dot,
 		addMacroVal.Render(fmt.Sprintf("%sp / %sc / %sf", f.Protein.ToString(), f.Carbs.ToString(), f.Fat.ToString())),
 	)
-}
-
-func (m addEntryModal) Keybindings() []KeyHint {
-	if m.gramsFocused {
-		return []KeyHint{
-			{Key: "⏎", Label: "add", Primary: true},
-			{Key: "shift+tab", Label: "back"},
-			{Key: "esc", Label: "cancel"},
-		}
-	}
-	return []KeyHint{
-		{Key: "↑↓", Label: "select"},
-		{Key: "tab", Label: "grams", Primary: true},
-		{Key: "esc", Label: "cancel"},
-	}
 }

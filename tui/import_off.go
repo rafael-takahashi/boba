@@ -11,31 +11,6 @@ import (
 	"github.com/rafael-takahashi/boba/units"
 )
 
-// offResult is a stubbed openfoodfacts.org search hit. Replaced when api/
-// gets a real client.
-type offResult struct {
-	product      string
-	brand        string
-	calories     units.Tenths // per 100g, tenths-kcal
-	protein      units.Tenths // per 100g, tenths-g
-	carbs        units.Tenths
-	fat          units.Tenths
-	nutri        string // A/B/C/D/E
-	code         string
-	lastVerified string
-	completeness int
-}
-
-func (r offResult) toFood() domain.Food {
-	return domain.Food{
-		Name:     r.product,
-		Calories: r.calories,
-		Protein:  r.protein,
-		Carbs:    r.carbs,
-		Fat:      r.fat,
-	}
-}
-
 const (
 	offFieldSearch = iota
 	offFieldBarcode
@@ -63,20 +38,6 @@ func newImportOFFModel() importOFFModel {
 		inputs:  []textinput.Model{search, barcode},
 		focused: offFieldSearch,
 		results: stubOFFResults(),
-	}
-}
-
-// stubOFFResults: hardcoded fixture matching design Screen 07. Replace with
-// a real api.openfoodfacts.org client.
-func stubOFFResults() []offResult {
-	return []offResult{
-		{product: "Oatly Barista Edition", brand: "Oatly", calories: 590, protein: 10, carbs: 64, fat: 30, nutri: "B", code: "7394376616105", lastVerified: "2025-09-12", completeness: 84},
-		{product: "Oat Drink, Organic", brand: "Provamel", calories: 470, protein: 10, carbs: 65, fat: 16, nutri: "A", code: "5411188126331", lastVerified: "2025-08-04", completeness: 91},
-		{product: "Oat Milk Original", brand: "Alpro", calories: 460, protein: 10, carbs: 65, fat: 15, nutri: "B", code: "5411188101086", lastVerified: "2025-10-21", completeness: 88},
-		{product: "Haver Drink", brand: "Minor Figures", calories: 540, protein: 14, carbs: 67, fat: 19, nutri: "B", code: "5060595470102", lastVerified: "2025-06-30", completeness: 76},
-		{product: "Oat Beverage, Unsweetened", brand: "Pacific Foods", calories: 350, protein: 8, carbs: 65, fat: 9, nutri: "A", code: "0052603054669", lastVerified: "2025-07-19", completeness: 70},
-		{product: "Hafermilch Classic", brand: "Berief", calories: 480, protein: 9, carbs: 68, fat: 12, nutri: "B", code: "4019339600337", lastVerified: "2025-05-02", completeness: 65},
-		{product: "Oat Milk, Sweetened", brand: "Califia Farms", calories: 530, protein: 6, carbs: 76, fat: 17, nutri: "C", code: "0813636020157", lastVerified: "2025-04-11", completeness: 58},
 	}
 }
 
@@ -123,11 +84,6 @@ func (m importOFFModel) Update(msg tea.Msg) (importOFFModel, tea.Cmd) {
 	return m, nil
 }
 
-func (m *importOFFModel) cycleFocus(dir int) {
-	m.inputs[m.focused].Blur()
-	m.focused = (m.focused + dir + len(m.inputs)) % len(m.inputs)
-}
-
 func (m importOFFModel) View() string {
 	sep := formBreadcrumbSep.Render(" › ")
 	crumbs := formBreadcrumbDim.Render("foods") + sep +
@@ -162,6 +118,33 @@ func (m importOFFModel) View() string {
 		"",
 		preview,
 	)
+}
+
+func (m importOFFModel) Chrome() Chrome {
+	left := chromeTitleStyle.Render("Import") +
+		chromeBorderStyle.Render(" · ") +
+		chromeSubtitleStyle.Render("openfoodfacts.org")
+	right := chromeOnlineDot.Render("● ") +
+		chromeSubtitleStyle.Render("online · 3.4M products")
+	return Chrome{Left: left, Right: right}
+}
+
+func (m importOFFModel) Cursor() *tea.Cursor { return nil }
+
+func (m importOFFModel) Keybindings() []KeyHint {
+	return []KeyHint{
+		{Key: "↑↓", Label: "select"},
+		{Key: "⏎", Label: "use", Primary: true},
+		{Key: "tab", Label: "switch field"},
+		{Key: "esc", Label: "back"},
+	}
+}
+
+// --- helpers ---
+
+func (m *importOFFModel) cycleFocus(dir int) {
+	m.inputs[m.focused].Blur()
+	m.focused = (m.focused + dir + len(m.inputs)) % len(m.inputs)
 }
 
 func (m importOFFModel) renderTable() string {
@@ -230,22 +213,41 @@ func padR(s string, w int) string {
 	return s + strings.Repeat(" ", w-lg.Width(s))
 }
 
-func (m importOFFModel) Chrome() Chrome {
-	left := chromeTitleStyle.Render("Import") +
-		chromeBorderStyle.Render(" · ") +
-		chromeSubtitleStyle.Render("openfoodfacts.org")
-	right := chromeOnlineDot.Render("● ") +
-		chromeSubtitleStyle.Render("online · 3.4M products")
-	return Chrome{Left: left, Right: right}
+// offResult is a stubbed openfoodfacts.org search hit. Replaced when api/
+// gets a real client.
+type offResult struct {
+	product      string
+	brand        string
+	calories     units.Tenths // per 100g, tenths-kcal
+	protein      units.Tenths // per 100g, tenths-g
+	carbs        units.Tenths
+	fat          units.Tenths
+	nutri        string // A/B/C/D/E
+	code         string
+	lastVerified string
+	completeness int
 }
 
-func (m importOFFModel) Keybindings() []KeyHint {
-	return []KeyHint{
-		{Key: "↑↓", Label: "select"},
-		{Key: "⏎", Label: "use", Primary: true},
-		{Key: "tab", Label: "switch field"},
-		{Key: "esc", Label: "back"},
+func (r offResult) toFood() domain.Food {
+	return domain.Food{
+		Name:     r.product,
+		Calories: r.calories,
+		Protein:  r.protein,
+		Carbs:    r.carbs,
+		Fat:      r.fat,
 	}
 }
 
-func (m importOFFModel) Cursor() *tea.Cursor { return nil }
+// stubOFFResults: hardcoded fixture matching design Screen 07. Replace with
+// a real api.openfoodfacts.org client.
+func stubOFFResults() []offResult {
+	return []offResult{
+		{product: "Oatly Barista Edition", brand: "Oatly", calories: 590, protein: 10, carbs: 64, fat: 30, nutri: "B", code: "7394376616105", lastVerified: "2025-09-12", completeness: 84},
+		{product: "Oat Drink, Organic", brand: "Provamel", calories: 470, protein: 10, carbs: 65, fat: 16, nutri: "A", code: "5411188126331", lastVerified: "2025-08-04", completeness: 91},
+		{product: "Oat Milk Original", brand: "Alpro", calories: 460, protein: 10, carbs: 65, fat: 15, nutri: "B", code: "5411188101086", lastVerified: "2025-10-21", completeness: 88},
+		{product: "Haver Drink", brand: "Minor Figures", calories: 540, protein: 14, carbs: 67, fat: 19, nutri: "B", code: "5060595470102", lastVerified: "2025-06-30", completeness: 76},
+		{product: "Oat Beverage, Unsweetened", brand: "Pacific Foods", calories: 350, protein: 8, carbs: 65, fat: 9, nutri: "A", code: "0052603054669", lastVerified: "2025-07-19", completeness: 70},
+		{product: "Hafermilch Classic", brand: "Berief", calories: 480, protein: 9, carbs: 68, fat: 12, nutri: "B", code: "4019339600337", lastVerified: "2025-05-02", completeness: 65},
+		{product: "Oat Milk, Sweetened", brand: "Califia Farms", calories: 530, protein: 6, carbs: 76, fat: 17, nutri: "C", code: "0813636020157", lastVerified: "2025-04-11", completeness: 58},
+	}
+}
