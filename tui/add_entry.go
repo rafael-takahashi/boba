@@ -173,7 +173,8 @@ func (m addEntryModal) updateSearch(k tea.KeyPressMsg) (Modal, tea.Cmd) {
 		m.windowStart = windowStart(m.cursor, m.windowStart, pickMaxRows)
 	case "backspace":
 		if len(m.query) > 0 {
-			m.query = m.query[:len(m.query)-1]
+			_, size := utf8.DecodeLastRuneInString(m.query)
+			m.query = m.query[:len(m.query)-size]
 			m.refresh()
 		}
 	default:

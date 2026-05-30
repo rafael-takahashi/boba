@@ -124,7 +124,8 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 			return m, nil
 		case "backspace":
 			if len(m.searchQuery) > 0 {
-				m.searchQuery = m.searchQuery[:len(m.searchQuery)-1]
+				_, size := utf8.DecodeLastRuneInString(m.searchQuery)
+				m.searchQuery = m.searchQuery[:len(m.searchQuery)-size]
 				m.refresh()
 			}
 			return m, nil
