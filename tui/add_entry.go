@@ -160,11 +160,15 @@ func (m addEntryModal) updateSearch(k tea.KeyPressMsg) (Modal, tea.Cmd) {
 	case "up":
 		if m.cursor > 0 {
 			m.cursor--
+		} else {
+			m.cursor = len(m.matches) - 1
 		}
 		m.windowStart = windowStart(m.cursor, m.windowStart, pickMaxRows)
 	case "down":
 		if m.cursor < len(m.matches)-1 {
 			m.cursor++
+		} else {
+			m.cursor = 0
 		}
 		m.windowStart = windowStart(m.cursor, m.windowStart, pickMaxRows)
 	case "backspace":
