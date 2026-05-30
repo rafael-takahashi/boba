@@ -39,6 +39,12 @@ const (
 	fFat
 )
 
+const (
+	foodNameMax  = 64
+	foodCalMax   = 5
+	foodMacroMax = 5
+)
+
 func newFoodForm(store foodWriter, original *domain.Food) foodFormModel {
 	mk := func(placeholder string, validate textinput.ValidateFunc) textinput.Model {
 		ti := textinput.New()
@@ -60,6 +66,11 @@ func newFoodForm(store foodWriter, original *domain.Food) foodFormModel {
 	inputs[fProtein].SetWidth(6)
 	inputs[fCarbs].SetWidth(6)
 	inputs[fFat].SetWidth(6)
+	inputs[fName].CharLimit = foodNameMax
+	inputs[fCalories].CharLimit = foodCalMax
+	inputs[fProtein].CharLimit = foodMacroMax
+	inputs[fCarbs].CharLimit = foodMacroMax
+	inputs[fFat].CharLimit = foodMacroMax
 
 	if original != nil {
 		inputs[fName].SetValue(original.Name)

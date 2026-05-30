@@ -216,7 +216,7 @@ func (m foodModel) renderSearchRow() string {
 }
 
 const (
-	foodColName = 30
+	foodColName = 64
 	foodColKcal = 17
 	foodColPro  = 13
 	foodColCar  = 13

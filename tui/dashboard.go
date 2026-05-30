@@ -222,12 +222,12 @@ func (m dashboardModel) renderEntriesHeader() string {
 
 func (m dashboardModel) renderEntries(visible []domain.Entry, start int) string {
 	const (
-		wTime    = 7
-		wFood    = 26
+		wTime    = 8
+		wFood    = 70
 		wKcal    = 12
-		wProtein = 11
-		wCarbs   = 11
-		wFat     = 10
+		wProtein = 12
+		wCarbs   = 12
+		wFat     = 12
 	)
 
 	const sepWidth = wTime + wFood + wKcal + wProtein + wCarbs + wFat
