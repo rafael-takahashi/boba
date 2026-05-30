@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	lg "charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/rafael-takahashi/boba/domain"
 	"github.com/rafael-takahashi/boba/units"
 )
@@ -40,7 +41,7 @@ type addEntryModal struct {
 // the box's │ borders) is their sum.
 const (
 	pickColCur   = 4
-	pickColName  = 30
+	pickColName  = 40
 	pickColKcal  = 22
 	pickColGap   = 4
 	pickColMacro = 30
@@ -294,12 +295,13 @@ func (m addEntryModal) listBox() []string {
 }
 
 func (m addEntryModal) row(f domain.Food, selected bool) string {
+	truncatedName := ansi.Truncate(f.Name, pickColName, "…")
 	kcal := f.Calories.ToStringWithUnit(units.Kcal)
 	macros := fmt.Sprintf("%sp / %sc / %sf", f.Protein.ToString(), f.Carbs.ToString(), f.Fat.ToString())
 	if selected {
 		body := lg.JoinHorizontal(lg.Top,
 			addSelCursor.Width(pickColCur).Render("▸ "),
-			addSelName.Width(pickColName).Render(f.Name),
+			addSelName.Width(pickColName).Render(truncatedName),
 			addSelKcal.Width(pickColKcal).Align(lg.Right).Render(kcal),
 			addSelDesc.Width(pickColGap).Render(""),
 			addSelDesc.Width(pickColMacro).Align(lg.Right).Render(macros),
@@ -309,7 +311,7 @@ func (m addEntryModal) row(f domain.Food, selected bool) string {
 	}
 	body := lg.JoinHorizontal(lg.Top,
 		addPanelFill.Width(pickColCur).Render(""),
-		addRowName.Width(pickColName).Render(f.Name),
+		addRowName.Width(pickColName).Render(truncatedName),
 		addRowKcal.Width(pickColKcal).Align(lg.Right).Render(kcal),
 		addPanelFill.Width(pickColGap).Render(""),
 		addRowDesc.Width(pickColMacro).Align(lg.Right).Render(macros),
