@@ -7,6 +7,7 @@ package sqlc
 
 import (
 	"context"
+	"database/sql"
 	"time"
 )
 
@@ -20,7 +21,7 @@ func (q *Queries) DeleteEntry(ctx context.Context, id int64) error {
 }
 
 const getEntry = `-- name: GetEntry :one
-SELECT e.id, food_id, grams, created_at, f.id, name, calories, protein, carbs, fat FROM entries as e JOIN foods as f ON e.food_id = f.id WHERE e.id = ?
+SELECT e.id, food_id, grams, created_at, f.id, name, calories, protein, carbs, fat, deleted_at FROM entries as e JOIN foods as f ON e.food_id = f.id WHERE e.id = ?
 `
 
 type GetEntryRow struct {
@@ -34,6 +35,7 @@ type GetEntryRow struct {
 	Protein   int64
 	Carbs     int64
 	Fat       int64
+	DeletedAt sql.NullTime
 }
 
 func (q *Queries) GetEntry(ctx context.Context, id int64) (GetEntryRow, error) {
@@ -50,6 +52,7 @@ func (q *Queries) GetEntry(ctx context.Context, id int64) (GetEntryRow, error) {
 		&i.Protein,
 		&i.Carbs,
 		&i.Fat,
+		&i.DeletedAt,
 	)
 	return i, err
 }
@@ -69,7 +72,7 @@ func (q *Queries) InsertEntry(ctx context.Context, arg InsertEntryParams) error 
 }
 
 const listEntries = `-- name: ListEntries :many
-SELECT e.id, food_id, grams, created_at, f.id, name, calories, protein, carbs, fat FROM entries as e JOIN foods as f ON e.food_id = f.id
+SELECT e.id, food_id, grams, created_at, f.id, name, calories, protein, carbs, fat, deleted_at FROM entries as e JOIN foods as f ON e.food_id = f.id
 WHERE e.created_at >= ? AND e.created_at < ? 
 ORDER BY e.created_at
 `
@@ -90,6 +93,7 @@ type ListEntriesRow struct {
 	Protein   int64
 	Carbs     int64
 	Fat       int64
+	DeletedAt sql.NullTime
 }
 
 func (q *Queries) ListEntries(ctx context.Context, arg ListEntriesParams) ([]ListEntriesRow, error) {
@@ -112,6 +116,7 @@ func (q *Queries) ListEntries(ctx context.Context, arg ListEntriesParams) ([]Lis
 			&i.Protein,
 			&i.Carbs,
 			&i.Fat,
+			&i.DeletedAt,
 		); err != nil {
 			return nil, err
 		}

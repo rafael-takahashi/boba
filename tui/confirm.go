@@ -23,9 +23,13 @@ func (m Confirm) Update(msg tea.Msg) (Modal, tea.Cmd) {
 	switch k.String() {
 	case "y", "Y", "enter":
 		confirmed := m.OnConfirm
-		return m, tea.Batch(
-			func() tea.Msg { return confirmed },
+		// Dismiss first, then emit the confirmed message: a tea.Batch gives no
+		// ordering guarantee, so the confirmed message could arrive while the
+		// modal is still open and get swallowed by it instead of reaching the
+		// view that acts on it. tea.Sequence makes the order deterministic.
+		return m, tea.Sequence(
 			DismissModal(),
+			func() tea.Msg { return confirmed },
 		)
 	case "n", "N", "esc", "q":
 		return m, DismissModal()

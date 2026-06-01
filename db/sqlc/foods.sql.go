@@ -10,7 +10,7 @@ import (
 )
 
 const deleteFood = `-- name: DeleteFood :exec
-DELETE FROM foods WHERE id = ?
+UPDATE foods SET deleted_at = DATETIME('now','localtime') WHERE id = ?
 `
 
 func (q *Queries) DeleteFood(ctx context.Context, id int64) error {
@@ -19,7 +19,7 @@ func (q *Queries) DeleteFood(ctx context.Context, id int64) error {
 }
 
 const getFood = `-- name: GetFood :one
-SELECT id, name, calories, protein, carbs, fat FROM foods WHERE id = ?
+SELECT id, name, calories, protein, carbs, fat, deleted_at FROM foods WHERE id = ?
 `
 
 func (q *Queries) GetFood(ctx context.Context, id int64) (Food, error) {
@@ -32,6 +32,7 @@ func (q *Queries) GetFood(ctx context.Context, id int64) (Food, error) {
 		&i.Protein,
 		&i.Carbs,
 		&i.Fat,
+		&i.DeletedAt,
 	)
 	return i, err
 }
@@ -60,7 +61,7 @@ func (q *Queries) InsertFood(ctx context.Context, arg InsertFoodParams) error {
 }
 
 const listFoods = `-- name: ListFoods :many
-SELECT id, name, calories, protein, carbs, fat FROM foods ORDER BY name
+SELECT id, name, calories, protein, carbs, fat, deleted_at FROM foods WHERE deleted_at IS NULL ORDER BY name
 `
 
 func (q *Queries) ListFoods(ctx context.Context) ([]Food, error) {
@@ -79,6 +80,7 @@ func (q *Queries) ListFoods(ctx context.Context) ([]Food, error) {
 			&i.Protein,
 			&i.Carbs,
 			&i.Fat,
+			&i.DeletedAt,
 		); err != nil {
 			return nil, err
 		}

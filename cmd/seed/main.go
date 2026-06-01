@@ -145,6 +145,10 @@ func main() {
 	}
 	dbPath := filepath.Join(home, ".local/share/boba/boba.db")
 
+	if err := os.MkdirAll(filepath.Dir(dbPath), 0755); err != nil {
+		log.Fatalf("creating db dir: %v", err)
+	}
+
 	store, err := db.Open(dbPath)
 	if err != nil {
 		log.Fatalf("opening db: %v", err)

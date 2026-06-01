@@ -1,5 +1,5 @@
 -- name: ListFoods :many
-SELECT * FROM foods ORDER BY name;
+SELECT * FROM foods WHERE deleted_at IS NULL ORDER BY name;
 
 -- name: GetFood :one
 SELECT * FROM foods WHERE id = ?;
@@ -12,4 +12,4 @@ UPDATE foods SET name = ?, calories = ?, protein = ?, carbs = ?, fat = ?
 WHERE id = ?;
 
 -- name: DeleteFood :exec
-DELETE FROM foods WHERE id = ?;
+UPDATE foods SET deleted_at = DATETIME('now','localtime') WHERE id = ?;
