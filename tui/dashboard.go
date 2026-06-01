@@ -173,7 +173,7 @@ func dayBounds(t time.Time) (from, to time.Time) {
 }
 
 func (m dashboardModel) frame(table string) string {
-	macroTitle := dashSectionTitle.Render("today's macros")
+	macroTitle := dashSectionTitle.Render(m.viewedDate.Format("Monday") + "'s macros")
 
 	totals := m.totals()
 	bars := renderMacroBars([]macroRowInput{
@@ -183,7 +183,7 @@ func (m dashboardModel) frame(table string) string {
 		{label: "Fat", current: totals.fat, target: m.targets.Fat, unit: units.Gram, color: colorFat},
 	})
 
-	remaining := dashRowMuted.Render("remaining today  ·  ") +
+	remaining := dashRowMuted.Render("remaining  ·  ") +
 		dashSummaryValue.Render(fmt.Sprintf("%s kcal", (m.targets.Calories-totals.calories).ToString())) +
 		dashSummaryLabel.Render("  ·  ") +
 		dashSummaryValue.Render(fmt.Sprintf("%s g protein", (m.targets.Protein-totals.protein).ToString())) +
@@ -217,9 +217,15 @@ func (m dashboardModel) windowedEntries() (visible []domain.Entry, start int) {
 	return m.entries[start:end], start
 }
 
+func pluralize(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
+}
+
 func (m dashboardModel) renderEntriesHeader() string {
-	label := dashSectionTitle.Render("entries") +
-		dashRowMuted.Render(fmt.Sprintf(" · %d today", len(m.entries)))
+	label := dashSectionTitle.Render(fmt.Sprintf("%d %s", len(m.entries), pluralize(len(m.entries), "entry", "entries")))
 	width := max(m.contentW, 20)
 	dashes := max(width-lg.Width(label)-3, 0)
 	return entrySepStyle.Render("─ ") + label +
