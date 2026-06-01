@@ -107,6 +107,9 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 		case "esc":
 			return m, func() tea.Msg { return backToDashboardMsg{} }
 		case "up":
+			if len(m.visibleFoods) == 0 {
+				return m, nil
+			}
 			if m.cursor > 0 {
 				m.cursor--
 			} else {
@@ -115,6 +118,9 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 			m.windowStart = windowStart(m.cursor, m.windowStart, m.windowSize())
 			return m, nil
 		case "down":
+			if len(m.visibleFoods) == 0 {
+				return m, nil
+			}
 			if m.cursor < len(m.visibleFoods)-1 {
 				m.cursor++
 			} else {

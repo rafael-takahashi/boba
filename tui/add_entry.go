@@ -159,6 +159,9 @@ func (m addEntryModal) updateSearch(k tea.KeyPressMsg) (Modal, tea.Cmd) {
 			m.gramsFocused = true
 		}
 	case "up":
+		if len(m.matches) == 0 {
+			return m, nil
+		}
 		if m.cursor > 0 {
 			m.cursor--
 		} else {
@@ -166,6 +169,9 @@ func (m addEntryModal) updateSearch(k tea.KeyPressMsg) (Modal, tea.Cmd) {
 		}
 		m.windowStart = windowStart(m.cursor, m.windowStart, pickMaxRows)
 	case "down":
+		if len(m.matches) == 0 {
+			return m, nil
+		}
 		if m.cursor < len(m.matches)-1 {
 			m.cursor++
 		} else {

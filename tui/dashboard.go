@@ -99,14 +99,14 @@ func (m dashboardModel) Update(msg tea.Msg) (dashboardModel, tea.Cmd) {
 		case "t":
 			m.viewedDate = time.Now()
 			return m, func() tea.Msg { return dateChangedMsg{date: m.viewedDate} }
-		case "ctrl+e":
+		case "e":
 			if m.cursor < 0 || m.cursor >= len(m.entries) {
 				return m, nil
 			}
 			e := m.entries[m.cursor]
 			modal := newEditGramsModal(m.store, e.ID, e.Food.Name, e.Grams)
 			return m, func() tea.Msg { return openModalMsg{modal: modal} }
-		case "ctrl+d":
+		case "d":
 			if m.cursor < 0 || m.cursor >= len(m.entries) {
 				return m, nil
 			}
@@ -118,6 +118,9 @@ func (m dashboardModel) Update(msg tea.Msg) (dashboardModel, tea.Cmd) {
 			}
 			return m, func() tea.Msg { return openModalMsg{modal: confirm} }
 		case "down":
+			if len(m.entries) == 0 {
+				return m, nil
+			}
 			if m.cursor < len(m.entries)-1 {
 				m.cursor++
 			} else {
@@ -125,6 +128,9 @@ func (m dashboardModel) Update(msg tea.Msg) (dashboardModel, tea.Cmd) {
 			}
 			m.windowStart = windowStart(m.cursor, m.windowStart, m.windowSize())
 		case "up":
+			if len(m.entries) == 0 {
+				return m, nil
+			}
 			if m.cursor > 0 {
 				m.cursor--
 			} else {
@@ -149,10 +155,10 @@ func (m dashboardModel) Cursor() *tea.Cursor { return nil }
 
 func (m dashboardModel) Keybindings() []KeyHint {
 	return []KeyHint{
-		{Key: "ctrl+a", Label: "add"},
-		{Key: "ctrl+e", Label: "edit"},
-		{Key: "ctrl+d", Label: "delete"},
-		{Key: "ctrl+f", Label: "foods"},
+		{Key: "a", Label: "add"},
+		{Key: "e", Label: "edit"},
+		{Key: "d", Label: "delete"},
+		{Key: "f", Label: "foods"},
 		{Key: "↑/↓", Label: "move"},
 		{Key: "←→", Label: "date"},
 	}
