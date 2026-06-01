@@ -240,7 +240,7 @@ func (m foodModel) renderFoodTable(dataRows []string) string {
 	header := lg.JoinHorizontal(lg.Top,
 		foodColIndent,
 		entryHeaderStyle.Width(foodColName).Render("Name"),
-		entryHeaderStyle.Align(lg.Right).Width(foodColKcal).Render("kcal/100g"),
+		entryHeaderStyle.Align(lg.Right).Width(foodColKcal).Render("Calories"),
 		entryHeaderStyle.Align(lg.Right).Width(foodColPro).Render("Protein"),
 		entryHeaderStyle.Align(lg.Right).Width(foodColCar).Render("Carbs"),
 		entryHeaderStyle.Align(lg.Right).Width(foodColFat).Render("Fat"),

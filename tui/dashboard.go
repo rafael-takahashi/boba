@@ -247,12 +247,12 @@ func (m dashboardModel) renderEntries(visible []domain.Entry, start int) string 
 
 	header := lg.JoinHorizontal(lg.Top,
 		"  ",
-		entryHeaderStyle.Width(wTime).Render("time"),
-		entryHeaderStyle.Width(wFood).Render("food"),
-		entryHeaderStyle.Align(lg.Right).Width(wKcal).Render("calories"),
-		entryHeaderStyle.Align(lg.Right).Width(wProtein).Render("protein"),
-		entryHeaderStyle.Align(lg.Right).Width(wCarbs).Render("carbs"),
-		entryHeaderStyle.Align(lg.Right).Width(wFat).Render("fat"),
+		entryHeaderStyle.Width(wTime).Render("Time"),
+		entryHeaderStyle.Width(wFood).Render("Food"),
+		entryHeaderStyle.Align(lg.Right).Width(wKcal).Render("Calories"),
+		entryHeaderStyle.Align(lg.Right).Width(wProtein).Render("Protein"),
+		entryHeaderStyle.Align(lg.Right).Width(wCarbs).Render("Carbs"),
+		entryHeaderStyle.Align(lg.Right).Width(wFat).Render("Fat"),
 	)
 
 	rows := make([]string, 0, len(visible)+5)
