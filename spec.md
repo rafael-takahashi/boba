@@ -173,7 +173,7 @@ Add entry › food: rice_
                   ▸ Rice, white (per 100g)
                     Rice, brown (per 100g)
                     Rice cakes (per 100g)
-                  [↑↓] select  [enter] pick  [esc] cancel
+                  [↑/↓] select  [enter] pick  [esc] cancel
 ```
 
 Fuzzy search over local food DB first. If no results, offer to search Open Food Facts (nice-to-have).

@@ -46,7 +46,7 @@ const (
 	pickColGap   = 4
 	pickColMacro = 30
 	pickColPad   = 4
-	pickInnerW = pickColCur + pickColName + pickColKcal +
+	pickInnerW   = pickColCur + pickColName + pickColKcal +
 		pickColGap + pickColMacro + pickColPad
 
 	pickGramsMax = 6
@@ -143,7 +143,7 @@ func (m addEntryModal) Keybindings() []KeyHint {
 		}
 	}
 	return []KeyHint{
-		{Key: "↑↓", Label: "select"},
+		{Key: "↑/↓", Label: "select"},
 		{Key: "tab", Label: "grams"},
 		{Key: "esc", Label: "cancel"},
 	}
