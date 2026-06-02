@@ -213,7 +213,8 @@ func (m foodModel) frame(table string) string {
 func (m foodModel) renderSearchRow() string {
 	count := searchCountStyle.Render(fmt.Sprintf("· %d items", len(m.allFoods)))
 	if m.searchQuery != "" {
-		count = searchCountStyle.Render(fmt.Sprintf("filtered · %d / %d", len(m.visibleFoods), len(m.allFoods)))
+		count = searchCountStyle.Render(
+			fmt.Sprintf("filtered · %d / %d", len(m.visibleFoods), len(m.allFoods)))
 	}
 	return lg.JoinHorizontal(lg.Top,
 		searchLabelStyle.Render("Search:"), "  ",

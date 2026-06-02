@@ -30,7 +30,8 @@ func main() {
 	}
 	defer store.Close()
 
-	if _, err := tea.NewProgram(tui.NewApp(store, dbPath, version, cfg.Targets())).Run(); err != nil {
+	p := tea.NewProgram(tui.NewApp(store, dbPath, version, cfg.Targets()))
+	if _, err := p.Run(); err != nil {
 		fmt.Fprintln(os.Stderr, "boba:", err)
 		os.Exit(1)
 	}

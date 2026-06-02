@@ -46,7 +46,8 @@ const (
 	pickColGap   = 4
 	pickColMacro = 30
 	pickColPad   = 4
-	pickInnerW   = pickColCur + pickColName + pickColKcal + pickColGap + pickColMacro + pickColPad
+	pickInnerW = pickColCur + pickColName + pickColKcal +
+		pickColGap + pickColMacro + pickColPad
 
 	pickGramsMax = 6
 	pickMaxRows  = 8
@@ -281,7 +282,9 @@ func (m addEntryModal) listBox() []string {
 		addModalBox.Render(" "+strings.Repeat("─", dashes)+"╮")
 
 	blank := lg.JoinHorizontal(lg.Top,
-		addModalBox.Render("│"), addPanelFill.Width(pickInnerW).Render(""), addModalBox.Render("│"))
+		addModalBox.Render("│"),
+		addPanelFill.Width(pickInnerW).Render(""),
+		addModalBox.Render("│"))
 
 	end := min(m.windowStart+pickMaxRows, len(m.matches))
 	visible := m.matches[m.windowStart:end]
@@ -303,7 +306,8 @@ func (m addEntryModal) listBox() []string {
 func (m addEntryModal) row(f domain.Food, selected bool) string {
 	truncatedName := ansi.Truncate(f.Name, pickColName, "…")
 	kcal := f.Calories.ToStringWithUnit(units.Kcal)
-	macros := fmt.Sprintf("%sp / %sc / %sf", f.Protein.ToString(), f.Carbs.ToString(), f.Fat.ToString())
+	macros := fmt.Sprintf("%sp / %sc / %sf",
+		f.Protein.ToString(), f.Carbs.ToString(), f.Fat.ToString())
 	if selected {
 		body := lg.JoinHorizontal(lg.Top,
 			addSelCursor.Width(pickColCur).Render("▸ "),
@@ -332,6 +336,7 @@ func (m addEntryModal) selectedLine(f domain.Food) string {
 		addSelLabel.Render("selected:  "),
 		addSelValName.Render(f.Name), dot,
 		addSelKcalVal.Render(f.Calories.ToString()+" kcal/100g"), dot,
-		addMacroVal.Render(fmt.Sprintf("%sp / %sc / %sf", f.Protein.ToString(), f.Carbs.ToString(), f.Fat.ToString())),
+		addMacroVal.Render(fmt.Sprintf("%sp / %sc / %sf",
+			f.Protein.ToString(), f.Carbs.ToString(), f.Fat.ToString())),
 	)
 }

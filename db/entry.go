@@ -10,7 +10,16 @@ import (
 	"github.com/rafael-takahashi/boba/units"
 )
 
-func entryToDomain(id, foodID int64, name string, calories, protein, carbs, fat, grams int64, createdAt time.Time) domain.Entry {
+func entryToDomain(id,
+	foodID int64,
+	name string,
+	calories,
+	protein,
+	carbs,
+	fat,
+	grams int64,
+	createdAt time.Time,
+) domain.Entry {
 	food := domain.Food{
 		ID:       foodID,
 		Name:     name,
@@ -22,7 +31,9 @@ func entryToDomain(id, foodID int64, name string, calories, protein, carbs, fat,
 	return domain.NewEntry(id, food, units.Tenths(grams), createdAt)
 }
 
-func (s *Store) ListEntries(ctx context.Context, from, to time.Time) ([]domain.Entry, error) {
+func (s *Store) ListEntries(
+	ctx context.Context, from, to time.Time,
+) ([]domain.Entry, error) {
 	rows, err := s.q.ListEntries(ctx, sqlc.ListEntriesParams{
 		CreatedAt:   from,
 		CreatedAt_2: to,
@@ -32,7 +43,8 @@ func (s *Store) ListEntries(ctx context.Context, from, to time.Time) ([]domain.E
 	}
 	out := make([]domain.Entry, len(rows))
 	for i, r := range rows {
-		out[i] = entryToDomain(r.ID, r.FoodID, r.Name, r.Calories, r.Protein, r.Carbs, r.Fat, r.Grams, r.CreatedAt)
+		out[i] = entryToDomain(
+			r.ID, r.FoodID, r.Name, r.Calories, r.Protein, r.Carbs, r.Fat, r.Grams, r.CreatedAt)
 	}
 	return out, nil
 }
@@ -42,7 +54,9 @@ func (s *Store) GetEntry(ctx context.Context, id int64) (domain.Entry, error) {
 	if err != nil {
 		return domain.Entry{}, fmt.Errorf("getting entry %d: %w", id, err)
 	}
-	return entryToDomain(r.ID, r.FoodID, r.Name, r.Calories, r.Protein, r.Carbs, r.Fat, r.Grams, r.CreatedAt), nil
+	entry := entryToDomain(
+		r.ID, r.FoodID, r.Name, r.Calories, r.Protein, r.Carbs, r.Fat, r.Grams, r.CreatedAt)
+	return entry, nil
 }
 
 func (s *Store) InsertEntry(ctx context.Context, foodID int64, grams units.Tenths) error {

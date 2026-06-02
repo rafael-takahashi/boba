@@ -26,7 +26,9 @@ type editGramsModal struct {
 	saveErr error
 }
 
-func newEditGramsModal(store entryUpdater, id int64, food string, grams units.Tenths) editGramsModal {
+func newEditGramsModal(
+	store entryUpdater, id int64, food string, grams units.Tenths,
+) editGramsModal {
 	return editGramsModal{
 		store: store,
 		id:    id,

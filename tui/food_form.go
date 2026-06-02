@@ -160,7 +160,8 @@ func (m foodFormModel) View() string {
 		if idx == m.focused {
 			box = formBorderFocused
 		}
-		return lg.JoinHorizontal(lg.Top, formLabelStyle.Render(label), box.Render(m.inputs[idx].View()))
+		return lg.JoinHorizontal(
+			lg.Top, formLabelStyle.Render(label), box.Render(m.inputs[idx].View()))
 	}
 
 	name := row("name", fName)
@@ -186,7 +187,8 @@ func (m foodFormModel) View() string {
 		decimalHint,
 	}
 	if m.saveErr != nil {
-		parts = append(parts, "", formErrorStyle.Render(fmt.Sprintf("save failed: %s", m.saveErr.Error())))
+		parts = append(parts, "",
+			formErrorStyle.Render(fmt.Sprintf("save failed: %s", m.saveErr.Error())))
 	}
 
 	return lg.JoinVertical(lg.Left, parts...)

@@ -15,7 +15,9 @@ import (
 var migrationsFS embed.FS
 
 func runMigrations(db *sql.DB) error {
-	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY)`); err != nil {
+	if _, err := db.Exec(
+		`CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY)`,
+	); err != nil {
 		return fmt.Errorf("creating tracker: %w", err)
 	}
 
@@ -55,7 +57,9 @@ func runMigrations(db *sql.DB) error {
 			tx.Rollback()
 			return fmt.Errorf("applying %s: %w", name, err)
 		}
-		if _, err := tx.Exec(`INSERT INTO schema_migrations(name) VALUES (?)`, name); err != nil {
+		if _, err := tx.Exec(
+			`INSERT INTO schema_migrations(name) VALUES (?)`, name,
+		); err != nil {
 			tx.Rollback()
 			return fmt.Errorf("recording %s: %w", name, err)
 		}

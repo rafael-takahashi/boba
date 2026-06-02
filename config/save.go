@@ -21,7 +21,8 @@ func Save(cfg Config) error {
 	defer f.Close()
 	_, err = fmt.Fprintf(f,
 		"calories = %s\nprotein = %s\ncarbs = %s\nfat = %s\n",
-		cfg.Calories.ToString(), cfg.Protein.ToString(), cfg.Carbs.ToString(), cfg.Fat.ToString(),
+		cfg.Calories.ToString(), cfg.Protein.ToString(),
+		cfg.Carbs.ToString(), cfg.Fat.ToString(),
 	)
 	return err
 }

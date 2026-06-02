@@ -177,20 +177,28 @@ func (m dashboardModel) frame(table string) string {
 
 	totals := m.totals()
 	bars := renderMacroBars([]macroRowInput{
-		{label: "Calories", current: totals.calories, target: m.targets.Calories, unit: units.Kcal, color: colorCalories},
-		{label: "Protein", current: totals.protein, target: m.targets.Protein, unit: units.Gram, color: colorProtein},
-		{label: "Carbs", current: totals.carbs, target: m.targets.Carbs, unit: units.Gram, color: colorCarbs},
-		{label: "Fat", current: totals.fat, target: m.targets.Fat, unit: units.Gram, color: colorFat},
+		{label: "Calories", current: totals.calories,
+			target: m.targets.Calories, unit: units.Kcal, color: colorCalories},
+		{label: "Protein", current: totals.protein,
+			target: m.targets.Protein, unit: units.Gram, color: colorProtein},
+		{label: "Carbs", current: totals.carbs,
+			target: m.targets.Carbs, unit: units.Gram, color: colorCarbs},
+		{label: "Fat", current: totals.fat,
+			target: m.targets.Fat, unit: units.Gram, color: colorFat},
 	})
 
+	remCal := (m.targets.Calories - totals.calories).ToString()
+	remPro := (m.targets.Protein - totals.protein).ToString()
+	remCar := (m.targets.Carbs - totals.carbs).ToString()
+	remFat := (m.targets.Fat - totals.fat).ToString()
 	remaining := dashRowMuted.Render("remaining  ·  ") +
-		dashSummaryValue.Render(fmt.Sprintf("%s kcal", (m.targets.Calories-totals.calories).ToString())) +
+		dashSummaryValue.Render(remCal+" kcal") +
 		dashSummaryLabel.Render("  ·  ") +
-		dashSummaryValue.Render(fmt.Sprintf("%s g protein", (m.targets.Protein-totals.protein).ToString())) +
+		dashSummaryValue.Render(remPro+" g protein") +
 		dashSummaryLabel.Render("  ·  ") +
-		dashSummaryValue.Render(fmt.Sprintf("%s g carbs", (m.targets.Carbs-totals.carbs).ToString())) +
+		dashSummaryValue.Render(remCar+" g carbs") +
 		dashSummaryLabel.Render("  ·  ") +
-		dashSummaryValue.Render(fmt.Sprintf("%s g fat", (m.targets.Fat-totals.fat).ToString()))
+		dashSummaryValue.Render(remFat+" g fat")
 
 	parts := []string{
 		macroTitle,
@@ -225,7 +233,8 @@ func pluralize(n int, one, many string) string {
 }
 
 func (m dashboardModel) renderEntriesHeader() string {
-	label := dashSectionTitle.Render(fmt.Sprintf("%d %s", len(m.entries), pluralize(len(m.entries), "entry", "entries")))
+	label := dashSectionTitle.Render(
+		fmt.Sprintf("%d %s", len(m.entries), pluralize(len(m.entries), "entry", "entries")))
 	width := max(m.contentW, 20)
 	dashes := max(width-lg.Width(label)-3, 0)
 	return entrySepStyle.Render("─ ") + label +
@@ -269,7 +278,8 @@ func (m dashboardModel) renderEntries(visible []domain.Entry, start int) string 
 			row := lg.JoinHorizontal(lg.Top,
 				entrySelCursor.Render("│▸"),
 				entrySelCellStyle.Width(wTime).Render(timeStr),
-				entrySelNameStyle.Width(wFood).Render(e.Food.Name+", "+e.Grams.ToStringWithUnit(units.Gram)),
+				entrySelNameStyle.Width(wFood).Render(
+				e.Food.Name+", "+e.Grams.ToStringWithUnit(units.Gram)),
 				entrySelCellStyle.Align(lg.Right).Width(wKcal).Render(kcal),
 				entrySelCellStyle.Align(lg.Right).Width(wProtein).Render(pro),
 				entrySelCellStyle.Align(lg.Right).Width(wCarbs).Render(car),
@@ -281,7 +291,8 @@ func (m dashboardModel) renderEntries(visible []domain.Entry, start int) string 
 		row := lg.JoinHorizontal(lg.Top,
 			"  ",
 			entryRowMuteStyle.Width(wTime).Render(timeStr),
-			entryRowStyle.Width(wFood).Render(e.Food.Name+", "+e.Grams.ToStringWithUnit(units.Gram)),
+			entryRowStyle.Width(wFood).Render(
+				e.Food.Name+", "+e.Grams.ToStringWithUnit(units.Gram)),
 			entryRowStyle.Align(lg.Right).Width(wKcal).Render(kcal),
 			entryRowStyle.Align(lg.Right).Width(wProtein).Render(pro),
 			entryRowStyle.Align(lg.Right).Width(wCarbs).Render(car),
