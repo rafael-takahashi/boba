@@ -93,7 +93,7 @@ func (m editGramsModal) View() string {
 		addGramsValue.Render(m.grams),
 		addCaret.Render(" "),
 	)
-	lines := []string{addTitle.Render("edit entry"), "", subtitle, "", grams}
+	lines := []string{addTitle.Render("Edit entry"), "", subtitle, "", grams}
 	if m.saveErr != nil {
 		lines = append(lines, "", addErrStyle.Render("update failed: "+m.saveErr.Error()))
 	}

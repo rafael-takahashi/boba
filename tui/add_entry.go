@@ -97,7 +97,7 @@ func (m addEntryModal) Update(msg tea.Msg) (Modal, tea.Cmd) {
 }
 
 func (m addEntryModal) View() string {
-	lines := []string{addTitle.Render("add entry"), "", m.searchRow(), ""}
+	lines := []string{addTitle.Render("Add entry"), "", m.searchRow(), ""}
 	lines = append(lines, m.listBox()...)
 	if len(m.matches) > 0 {
 		lines = append(lines, "", m.selectedLine(m.matches[m.cursor]))

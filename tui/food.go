@@ -172,7 +172,9 @@ const searchPrefix = "Search:   / "
 
 func (m foodModel) Cursor() *tea.Cursor {
 	x := lg.Width(searchPrefix) + lg.Width(m.searchQuery) - 1
-	return tea.NewCursor(contentOriginX+x, contentOriginY)
+	c := tea.NewCursor(contentOriginX+x, contentOriginY)
+	c.Blink = false
+	return c
 }
 
 func (m foodModel) Keybindings() []KeyHint {
