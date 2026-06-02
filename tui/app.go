@@ -143,7 +143,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	if k, ok := msg.(tea.KeyPressMsg); ok {
 		switch k.String() {
-		case "ctrl+c", "q":
+		case "ctrl+c":
 			return a, tea.Quit
 		case "?":
 			a.modal = newHelpModal(a.helpTitle(), a.activeKeybindings())
