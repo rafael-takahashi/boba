@@ -161,6 +161,7 @@ func (m dashboardModel) Keybindings() []KeyHint {
 		{Key: "f", Label: "foods"},
 		{Key: "↑/↓", Label: "move"},
 		{Key: "←→", Label: "date"},
+		{Key: "t", Label: "return to today"},
 	}
 }
 
@@ -279,7 +280,7 @@ func (m dashboardModel) renderEntries(visible []domain.Entry, start int) string 
 				entrySelCursor.Render("│▸"),
 				entrySelCellStyle.Width(wTime).Render(timeStr),
 				entrySelNameStyle.Width(wFood).Render(
-				e.Food.Name+", "+e.Grams.ToStringWithUnit(units.Gram)),
+					e.Food.Name+", "+e.Grams.ToStringWithUnit(units.Gram)),
 				entrySelCellStyle.Align(lg.Right).Width(wKcal).Render(kcal),
 				entrySelCellStyle.Align(lg.Right).Width(wProtein).Render(pro),
 				entrySelCellStyle.Align(lg.Right).Width(wCarbs).Render(car),
