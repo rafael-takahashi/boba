@@ -57,16 +57,20 @@ var (
 	formBreadcrumbDim    = lg.NewStyle().Foreground(colorFgMute)
 	formBreadcrumbActive = lg.NewStyle().Foreground(colorCream).Bold(true)
 	formBreadcrumbSep    = lg.NewStyle().Foreground(colorAmber).Bold(true)
-	formLabelStyle       = lg.NewStyle().Foreground(colorFgMute).Width(12).Align(lg.Right).PaddingRight(2)
-	formBorderFocused    = lg.NewStyle().Border(lg.NormalBorder()).BorderForeground(colorAmber).Padding(0, 1)
-	formBorderBlurred    = lg.NewStyle().Border(lg.NormalBorder()).BorderForeground(colorFgFaint).Padding(0, 1)
-	formStaticHintStyle  = lg.NewStyle().Foreground(colorFgMute).Italic(true)
-	formErrorStyle       = lg.NewStyle().Foreground(colorRed).Bold(true)
-	formHintLabelStyle   = lg.NewStyle().Foreground(colorFgDim)
+	formLabelStyle       = lg.NewStyle().
+				Foreground(colorFgMute).Width(12).Align(lg.Right).PaddingRight(2)
+	formBorderFocused = lg.NewStyle().
+				Border(lg.NormalBorder()).BorderForeground(colorAmber).Padding(0, 1)
+	formBorderBlurred = lg.NewStyle().
+				Border(lg.NormalBorder()).BorderForeground(colorFgFaint).Padding(0, 1)
+	formStaticHintStyle = lg.NewStyle().Foreground(colorFgMute).Italic(true)
+	formErrorStyle      = lg.NewStyle().Foreground(colorRed).Bold(true)
+	formHintLabelStyle  = lg.NewStyle().Foreground(colorFgDim)
 
 	// Footer hint pills (the row of `[chip] label …`).
-	hintNeutralKey = lg.NewStyle().Foreground(colorCream).Background(colorFgFaint).Bold(true).Padding(0, 1)
-	hintLabelDim   = lg.NewStyle().Foreground(colorFgDim)
+	hintNeutralKey = lg.NewStyle().
+			Foreground(colorCream).Background(colorFgFaint).Bold(true).Padding(0, 1)
+	hintLabelDim = lg.NewStyle().Foreground(colorFgDim)
 
 	// Dashboard
 	dashSectionTitle = lg.NewStyle().Foreground(colorFgDim).Bold(true)
@@ -78,9 +82,11 @@ var (
 	entryHeaderStyle  = lg.NewStyle().Foreground(colorFgDim)
 	entryRowStyle     = lg.NewStyle().Foreground(colorFgDim)
 	entryRowMuteStyle = lg.NewStyle().Foreground(colorFgMute)
-	entrySelNameStyle = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorSelBg)
+	entrySelNameStyle = lg.NewStyle().
+				Foreground(colorCream).Bold(true).Background(colorSelBg)
 	entrySelCellStyle = lg.NewStyle().Foreground(colorCream).Background(colorSelBg)
-	entrySelCursor    = lg.NewStyle().Foreground(colorAmber).Bold(true).Background(colorSelBg)
+	entrySelCursor    = lg.NewStyle().
+				Foreground(colorAmber).Bold(true).Background(colorSelBg)
 	entrySelKcalStyle = lg.NewStyle().Foreground(colorAmber).Background(colorSelBg)
 	entryRowFgStyle   = lg.NewStyle().Foreground(colorFg)
 	entryTotalLabel   = lg.NewStyle().Foreground(colorAmber).Bold(true)
@@ -113,11 +119,15 @@ var (
 				Padding(1, 3)
 	panelFillStyle  = lg.NewStyle().Background(colorPanelBg)
 	confirmWarnIcon = lg.NewStyle().Foreground(colorRed).Bold(true).Background(colorPanelBg)
-	confirmPrompt   = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorPanelBg)
-	confirmItem     = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorPanelBg)
-	confirmQ        = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
-	confirmYKey     = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorRed).Padding(0, 1)
-	confirmNKey     = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorFgFaint).Padding(0, 1)
+	confirmPrompt   = lg.NewStyle().
+			Foreground(colorCream).Bold(true).Background(colorPanelBg)
+	confirmItem = lg.NewStyle().
+			Foreground(colorCream).Bold(true).Background(colorPanelBg)
+	confirmQ    = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
+	confirmYKey = lg.NewStyle().
+			Foreground(colorCream).Bold(true).Background(colorRed).Padding(0, 1)
+	confirmNKey = lg.NewStyle().
+			Foreground(colorCream).Bold(true).Background(colorFgFaint).Padding(0, 1)
 
 	// Import picker (USDA FoodData Central)
 	importSubText = lg.NewStyle().Foreground(colorFgDim)
@@ -129,10 +139,12 @@ var (
 
 	// Add-entry modal (food pick step). Every segment carries the panel/selection
 	// background so it composes correctly inside the centered overlay.
-	addModalBox   = lg.NewStyle().Foreground(colorFgFaint).Background(colorPanelBg) // border glyphs
-	addModalTitle = lg.NewStyle().Foreground(colorFgDim).Background(colorPanelBg)   // "N matches"
-	addBarSel     = lg.NewStyle().Foreground(colorAmber).Bold(true).Background(colorPanelBg)
-	addPanelFill  = lg.NewStyle().Background(colorPanelBg)
+	addModalBox = lg.NewStyle(). // border glyphs
+			Foreground(colorFgFaint).Background(colorPanelBg)
+	addModalTitle = lg.NewStyle(). // "N matches"
+			Foreground(colorFgDim).Background(colorPanelBg)
+	addBarSel    = lg.NewStyle().Foreground(colorAmber).Bold(true).Background(colorPanelBg)
+	addPanelFill = lg.NewStyle().Background(colorPanelBg)
 
 	addRowName = lg.NewStyle().Foreground(colorFg).Background(colorPanelBg)
 	addRowDesc = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
@@ -144,14 +156,18 @@ var (
 	addSelKcal   = lg.NewStyle().Foreground(colorAmber).Bold(true).Background(colorSelBg)
 
 	// Title + search row + grams input (panel-bg variants of the foods search).
-	addTitle        = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorPanelBg)
+	addTitle = lg.NewStyle().
+			Foreground(colorCream).Bold(true).Background(colorPanelBg)
 	addSearchLabel  = lg.NewStyle().Foreground(colorFgDim).Background(colorPanelBg)
-	addSearchPrompt = lg.NewStyle().Foreground(colorAmber).Bold(true).Background(colorPanelBg)
-	addSearchQuery  = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorPanelBg)
-	addSearchCount  = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
-	addGramsLabel   = lg.NewStyle().Foreground(colorFgDim).Background(colorPanelBg)
-	addGramsValue   = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorPanelBg)
-	addCaret        = lg.NewStyle().Foreground(colorPanelBg).Background(colorCream)
+	addSearchPrompt = lg.NewStyle().
+			Foreground(colorAmber).Bold(true).Background(colorPanelBg)
+	addSearchQuery = lg.NewStyle().
+			Foreground(colorCream).Bold(true).Background(colorPanelBg)
+	addSearchCount = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
+	addGramsLabel  = lg.NewStyle().Foreground(colorFgDim).Background(colorPanelBg)
+	addGramsValue  = lg.NewStyle().
+			Foreground(colorCream).Bold(true).Background(colorPanelBg)
+	addCaret = lg.NewStyle().Foreground(colorPanelBg).Background(colorCream)
 
 	addSelLabel   = lg.NewStyle().Foreground(colorFgMute).Background(colorPanelBg)
 	addSelValName = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorPanelBg)

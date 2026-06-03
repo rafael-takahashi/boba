@@ -173,7 +173,9 @@ const searchPrefix = "Search:   / "
 
 func (m foodModel) Cursor() *tea.Cursor {
 	x := lg.Width(searchPrefix) + lg.Width(m.searchQuery) - 1
-	return tea.NewCursor(contentOriginX+x, contentOriginY)
+	c := tea.NewCursor(contentOriginX+x, contentOriginY)
+	c.Blink = false
+	return c
 }
 
 func (m foodModel) Keybindings() []KeyHint {
@@ -212,7 +214,8 @@ func (m foodModel) frame(table string) string {
 func (m foodModel) renderSearchRow() string {
 	count := searchCountStyle.Render(fmt.Sprintf("· %d items", len(m.allFoods)))
 	if m.searchQuery != "" {
-		count = searchCountStyle.Render(fmt.Sprintf("filtered · %d / %d", len(m.visibleFoods), len(m.allFoods)))
+		count = searchCountStyle.Render(
+			fmt.Sprintf("filtered · %d / %d", len(m.visibleFoods), len(m.allFoods)))
 	}
 	return lg.JoinHorizontal(lg.Top,
 		searchLabelStyle.Render("Search:"), "  ",

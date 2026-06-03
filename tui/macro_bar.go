@@ -40,7 +40,8 @@ func renderMacroBars(rows []macroRowInput) string {
 		filledN := barW * capped / 100
 		emptyN := barW - filledN
 
-		filled := lg.NewStyle().Foreground(r.color).Background(colorBarBg).Render(strings.Repeat("█", filledN))
+		filled := lg.NewStyle().Foreground(r.color).Background(colorBarBg).
+			Render(strings.Repeat("█", filledN))
 		empty := macroBarEmpty.Render(strings.Repeat("░", emptyN))
 
 		label := macroLabelStyle.Render(r.label)
