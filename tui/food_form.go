@@ -40,7 +40,6 @@ const (
 )
 
 const (
-	foodNameMax  = 64
 	foodCalMax   = 5
 	foodMacroMax = 5
 )
@@ -66,7 +65,9 @@ func newFoodForm(store foodWriter, original, seed *domain.Food) foodFormModel {
 	inputs[fProtein].SetWidth(6)
 	inputs[fCarbs].SetWidth(6)
 	inputs[fFat].SetWidth(6)
-	inputs[fName].CharLimit = foodNameMax
+	// No CharLimit on the name: users (and long FDC names) are never capped on
+	// input. Length is a display concern, handled with ellipsis at each render
+	// site, not a storage one.
 	inputs[fCalories].CharLimit = foodCalMax
 	inputs[fProtein].CharLimit = foodMacroMax
 	inputs[fCarbs].CharLimit = foodMacroMax

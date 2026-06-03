@@ -326,11 +326,17 @@ func (m addEntryModal) row(f domain.Food, selected bool) string {
 	return lg.JoinHorizontal(lg.Top, addModalBox.Render("│"), body, addModalBox.Render("│"))
 }
 
+// modalNameMax caps food names shown on a single line in modals — the selected
+// line here, the edit-entry subtitle, and the delete-confirm item — so a long
+// name can't push the panel past the terminal width. Tables truncate to their
+// own column width instead.
+const modalNameMax = 40
+
 func (m addEntryModal) selectedLine(f domain.Food) string {
 	dot := addDot.Render("  ·  ")
 	return lg.JoinHorizontal(lg.Top,
 		addSelLabel.Render("selected:  "),
-		addSelValName.Render(f.Name), dot,
+		addSelValName.Render(ansi.Truncate(f.Name, modalNameMax, "…")), dot,
 		addSelKcalVal.Render(f.Calories.ToString()+" kcal/100g"), dot,
 		addMacroVal.Render(fmt.Sprintf("%sp / %sc / %sf", f.Protein.ToString(), f.Carbs.ToString(), f.Fat.ToString())),
 	)

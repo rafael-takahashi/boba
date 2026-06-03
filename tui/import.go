@@ -354,8 +354,8 @@ func (m importModel) tableRows() []string {
 
 	rows := make([]string, 0, size)
 	for i, f := range visible {
-		// FDC names run long; cap at the column width to match the food form's
-		// 64-char name limit (foodNameMax) and keep the table aligned.
+		// FDC names run long; truncate to the column width with an ellipsis so
+		// the table stays aligned. Names are stored uncapped.
 		name := ansi.Truncate(f.Name, foodColName, "…")
 		cal := f.Calories.ToStringWithUnit(units.Kcal)
 		pro := f.Protein.ToStringWithUnit(units.Gram)

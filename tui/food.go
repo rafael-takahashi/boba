@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	lg "charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/rafael-takahashi/boba/domain"
 	"github.com/rafael-takahashi/boba/units"
 )
@@ -98,7 +99,7 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 			selected := m.visibleFoods[m.cursor]
 			confirm := Confirm{
 				Prompt:    "Delete food",
-				ItemName:  selected.Name,
+				ItemName:  ansi.Truncate(selected.Name, modalNameMax, "…"),
 				OnConfirm: foodDeleteRequestedMsg{id: selected.ID, name: selected.Name},
 			}
 			return m, func() tea.Msg { return openModalMsg{modal: confirm} }
@@ -265,11 +266,12 @@ func (m foodModel) foodRows() []string {
 		pro := f.Protein.ToStringWithUnit(units.Gram)
 		car := f.Carbs.ToStringWithUnit(units.Gram)
 		fat := f.Fat.ToStringWithUnit(units.Gram)
+		name := ansi.Truncate(f.Name, foodColName, "…")
 
 		if start+i == m.cursor {
 			row := lg.JoinHorizontal(lg.Top,
 				entrySelCursor.Render("  ▸ "),
-				entrySelNameStyle.Width(foodColName).Render(f.Name),
+				entrySelNameStyle.Width(foodColName).Render(name),
 				entrySelKcalStyle.Align(lg.Right).Width(foodColKcal).Render(cal),
 				entrySelCellStyle.Align(lg.Right).Width(foodColPro).Render(pro),
 				entrySelCellStyle.Align(lg.Right).Width(foodColCar).Render(car),
@@ -280,7 +282,7 @@ func (m foodModel) foodRows() []string {
 		}
 		row := lg.JoinHorizontal(lg.Top,
 			foodColIndent,
-			entryRowFgStyle.Width(foodColName).Render(f.Name),
+			entryRowFgStyle.Width(foodColName).Render(name),
 			entryRowFgStyle.Align(lg.Right).Width(foodColKcal).Render(cal),
 			entryRowFgStyle.Align(lg.Right).Width(foodColPro).Render(pro),
 			entryRowFgStyle.Align(lg.Right).Width(foodColCar).Render(car),
