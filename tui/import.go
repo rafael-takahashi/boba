@@ -171,6 +171,10 @@ func (m importModel) Update(msg tea.Msg) (importModel, tea.Cmd) {
 			if len(m.query) > 0 {
 				_, size := utf8.DecodeLastRuneInString(m.query)
 				m.query = m.query[:len(m.query)-size]
+				if strings.TrimSpace(m.query) == "" {
+					m.clearResults()
+					return m, nil
+				}
 				return m, m.queryChanged()
 			}
 			return m, nil
@@ -186,6 +190,15 @@ func (m importModel) Update(msg tea.Msg) (importModel, tea.Cmd) {
 		}
 	}
 	return m, nil
+}
+
+func (m *importModel) clearResults() {
+	m.gen++
+	m.loading = false
+	m.results = nil
+	m.err = nil
+	m.cursor = 0
+	m.windowStart = 0
 }
 
 // queryChanged bumps the debounce generation and schedules a timer; only the
@@ -382,7 +395,7 @@ func (m importModel) renderPreview() string {
 		previewRuleLabel.Render("preview") +
 		entrySepStyle.Render(" "+strings.Repeat("─", dashes))
 
-	if m.cursor < 0 || m.cursor >= len(m.results) {
+	if m.loading || m.cursor < 0 || m.cursor >= len(m.results) {
 		return rule
 	}
 	f := m.results[m.cursor]
