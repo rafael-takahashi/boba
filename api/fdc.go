@@ -54,7 +54,7 @@ func toDomain(f fdcFood) domain.Food {
 	var energyGeneral, energySpecific units.Tenths
 
 	for _, nut := range f.FoodNutrients {
-		v := units.FromFloat(nut.Value)
+		v := max(units.FromFloat(nut.Value), 0)
 		switch nut.NutrientNumber {
 		case Protein:
 			out.Protein = v
