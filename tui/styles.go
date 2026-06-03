@@ -38,6 +38,8 @@ var (
 	chromeSubtitleStyle = lg.NewStyle().Foreground(colorFgDim)
 	chromeRightStyle    = lg.NewStyle().Foreground(colorFgDim)
 	chromeOnlineDot     = lg.NewStyle().Foreground(colorSage)
+	chromeOfflineDot    = lg.NewStyle().Foreground(colorRed)
+	chromeWarnDot       = lg.NewStyle().Foreground(colorAmber)
 
 	// Body container (main content area, sides + bottom drawn by lipgloss).
 	bodyBorderStyle = lg.NewStyle().

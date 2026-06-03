@@ -2,7 +2,9 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -27,7 +29,40 @@ type searchResultsMsg struct {
 	foods []domain.Food
 }
 
-type searchFailedMsg struct{ err error }
+// pingResultMsg carries the outcome of the startup reachability probe. A nil err
+// means online; a *api.StatusError means the server answered non-200; any other
+// error is a transport failure (offline).
+type pingResultMsg struct{ err error }
+
+// sourceStatus is the resolved state of the food source, shown as the chrome dot.
+type sourceStatus int
+
+const (
+	statusUnknown sourceStatus = iota // probe in flight
+	statusOnline
+	statusOffline // transport failure — never reached the server
+	statusUnauthorized
+	statusRateLimited
+	statusError // server answered, but with an unexpected status
+)
+
+// statusFromCode maps an HTTP status the server actually returned to a dot
+// state. Presentation lives here in the TUI; the api layer only carries codes.
+func statusFromCode(code int) sourceStatus {
+	switch code {
+	case http.StatusUnauthorized, http.StatusForbidden:
+		return statusUnauthorized
+	case http.StatusTooManyRequests:
+		return statusRateLimited
+	default:
+		return statusError
+	}
+}
+
+type searchFailedMsg struct {
+	gen int
+	err error
+}
 
 type importModel struct {
 	source      api.FoodSource
@@ -40,13 +75,14 @@ type importModel struct {
 	gen         int
 	loading     bool
 	err         error
+	status      sourceStatus
 }
 
 func newImportModel(source api.FoodSource) importModel {
 	return importModel{source: source}
 }
 
-func (m importModel) Init() tea.Cmd { return nil }
+func (m importModel) Init() tea.Cmd { return pingCmd(m.source) }
 
 func (m importModel) Update(msg tea.Msg) (importModel, tea.Cmd) {
 	switch msg := msg.(type) {
@@ -66,6 +102,18 @@ func (m importModel) Update(msg tea.Msg) (importModel, tea.Cmd) {
 		m.err = nil
 		return m, searchCmd(m.source, query, m.gen)
 
+	case pingResultMsg:
+		var se *api.StatusError
+		switch {
+		case msg.err == nil:
+			m.status = statusOnline
+		case errors.As(msg.err, &se):
+			m.status = statusFromCode(se.Code)
+		default:
+			m.status = statusOffline
+		}
+		return m, nil
+
 	case searchResultsMsg:
 		if msg.gen != m.gen {
 			return m, nil
@@ -77,6 +125,9 @@ func (m importModel) Update(msg tea.Msg) (importModel, tea.Cmd) {
 		return m, nil
 
 	case searchFailedMsg:
+		if msg.gen != m.gen {
+			return m, nil
+		}
 		m.err = msg.err
 		m.loading = false
 		return m, nil
@@ -147,11 +198,17 @@ func (m *importModel) queryChanged() tea.Cmd {
 	})
 }
 
+func pingCmd(source api.FoodSource) tea.Cmd {
+	return func() tea.Msg {
+		return pingResultMsg{err: source.Ping(context.Background())}
+	}
+}
+
 func searchCmd(source api.FoodSource, query string, gen int) tea.Cmd {
 	return func() tea.Msg {
 		foods, err := source.Search(context.Background(), query)
 		if err != nil {
-			return searchFailedMsg{err: err}
+			return searchFailedMsg{gen: gen, err: err}
 		}
 		return searchResultsMsg{gen: gen, foods: foods}
 	}
@@ -164,16 +221,36 @@ func (m importModel) View() string {
 func (m importModel) Chrome() Chrome {
 	left := chromeTitleStyle.Render("Import") +
 		chromeBorderStyle.Render(" · ") +
-		chromeSubtitleStyle.Render("fooddata.usda.gov")
-	right := chromeOnlineDot.Render("● ") +
-		chromeSubtitleStyle.Render("online · USDA Foundation")
+		chromeSubtitleStyle.Render("FoodData Central")
+
+	dot, label := m.statusDot()
+	right := dot.Render("● ") +
+		chromeSubtitleStyle.Render(label+" · api.nal.usda.gov/fdc/v1")
 	return Chrome{Left: left, Right: right}
 }
 
+// statusDot maps the resolved source status to the chrome indicator's color and
+// label. Unknown means the startup probe hasn't resolved yet.
+func (m importModel) statusDot() (lg.Style, string) {
+	switch m.status {
+	case statusOnline:
+		return chromeOnlineDot, "online"
+	case statusOffline:
+		return chromeOfflineDot, "offline"
+	case statusUnauthorized:
+		return chromeWarnDot, "unauthorized"
+	case statusRateLimited:
+		return chromeWarnDot, "rate limited"
+	case statusError:
+		return chromeOfflineDot, "error"
+	default:
+		return chromeSubtitleStyle, "connecting…"
+	}
+}
+
 func (m importModel) Cursor() *tea.Cursor {
-	// +2: the breadcrumb row and the blank line above the search row.
 	x := lg.Width(searchPrefix) + lg.Width(m.query) - 1
-	return tea.NewCursor(contentOriginX+x, contentOriginY+2)
+	return tea.NewCursor(contentOriginX+x, contentOriginY)
 }
 
 func (m importModel) Keybindings() []KeyHint {
@@ -192,21 +269,12 @@ func (m importModel) Keybindings() []KeyHint {
 // against, so the scroll window stays in sync with what's drawn.
 func (m importModel) frame(body string) string {
 	return lg.JoinVertical(lg.Left,
-		m.crumbs(),
-		"",
 		m.renderSearchRow(),
 		"",
 		body,
 		"",
 		m.renderPreview(),
 	)
-}
-
-func (m importModel) crumbs() string {
-	sep := formBreadcrumbSep.Render(" › ")
-	return formBreadcrumbDim.Render("foods") + sep +
-		formBreadcrumbDim.Render("new") + sep +
-		formBreadcrumbActive.Render("import")
 }
 
 func (m importModel) renderSearchRow() string {
@@ -235,7 +303,7 @@ func (m importModel) renderBody() string {
 	case m.loading:
 		return importSubText.Render("searching…")
 	case strings.TrimSpace(m.query) == "":
-		return importSubText.Render("type to search USDA foods")
+		return importSubText.Render("type to search foods")
 	case len(m.results) == 0:
 		return importSubText.Render("no matches")
 	}

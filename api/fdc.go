@@ -78,6 +78,32 @@ func toDomain(f fdcFood) domain.Food {
 	return out
 }
 
+func (c *FDCClient) Ping(ctx context.Context) error {
+	params := url.Values{}
+	params.Set("api_key", c.apiKey)
+
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodGet,
+		c.baseURL+"?"+params.Encode(),
+		nil,
+	)
+	if err != nil {
+		return err
+	}
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("pinging FDC: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return &StatusError{Code: resp.StatusCode}
+	}
+
+	return nil
+}
+
 func (c *FDCClient) Search(ctx context.Context, query string) ([]domain.Food, error) {
 	params := url.Values{}
 	params.Set("query", query)
