@@ -117,21 +117,8 @@ var (
 	confirmYKey     = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorRed).Padding(0, 1)
 	confirmNKey     = lg.NewStyle().Foreground(colorCream).Bold(true).Background(colorFgFaint).Padding(0, 1)
 
-	// OFF Import (Screen 07)
-	offHeaderText   = lg.NewStyle().Foreground(colorCream).Bold(true)
-	offSubText      = lg.NewStyle().Foreground(colorFgDim)
-	offFieldFocused = lg.NewStyle().Border(lg.NormalBorder()).BorderForeground(colorAmber).Padding(0, 1)
-	offFieldBlurred = lg.NewStyle().Border(lg.NormalBorder()).BorderForeground(colorFgFaint).Padding(0, 1)
-	offTableHeader  = lg.NewStyle().Foreground(colorFgDim).Bold(true)
-	offRowSel       = lg.NewStyle().Foreground(colorCream).Bold(true)
-	offRow          = lg.NewStyle().Foreground(colorFgDim)
-	offRowMuted     = lg.NewStyle().Foreground(colorFgMute)
-	offCodeStyle    = lg.NewStyle().Foreground(colorFgMute)
-	offNutriA       = lg.NewStyle().Foreground(colorSage).Bold(true)
-	offNutriB       = offNutriA
-	offNutriC       = lg.NewStyle().Foreground(colorAmber2).Bold(true)
-	offNutriD       = lg.NewStyle().Foreground(colorRed).Bold(true)
-	offNutriE       = offNutriD
+	// Import picker (USDA FoodData Central)
+	importSubText = lg.NewStyle().Foreground(colorFgDim)
 
 	// Help overlay
 	helpKeyStyle   = lg.NewStyle().Foreground(colorCream).Bold(true)

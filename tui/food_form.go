@@ -116,7 +116,7 @@ func (m foodFormModel) Update(msg tea.Msg) (foodFormModel, tea.Cmd) {
 			return m, cmd
 		case "esc":
 			return m, dismissFormCmd
-		case "ctrl+o":
+		case "ctrl+q":
 			return m, func() tea.Msg { return openImportRequestedMsg{} }
 		case "enter":
 			if m.isValid() {
@@ -216,7 +216,7 @@ func (m foodFormModel) Keybindings() []KeyHint {
 		{Key: "tab", Label: "next field"},
 		{Key: "shift-tab", Label: "prev field"},
 		{Key: "⏎", Label: "save"},
-		{Key: "ctrl-o", Label: "import from open food facts"},
+		{Key: "ctrl+q", Label: "import from food data central"},
 		{Key: "esc", Label: "cancel"},
 	}
 }

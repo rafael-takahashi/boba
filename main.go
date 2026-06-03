@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/rafael-takahashi/boba/api"
 	"github.com/rafael-takahashi/boba/config"
 	"github.com/rafael-takahashi/boba/db"
 	"github.com/rafael-takahashi/boba/tui"
@@ -30,7 +31,9 @@ func main() {
 	}
 	defer store.Close()
 
-	if _, err := tea.NewProgram(tui.NewApp(store, dbPath, version, cfg.Targets())).Run(); err != nil {
+	source := api.NewFDCClient(cfg.FdcApiKey)
+
+	if _, err := tea.NewProgram(tui.NewApp(store, dbPath, version, cfg.Targets(), source)).Run(); err != nil {
 		fmt.Fprintln(os.Stderr, "boba:", err)
 		os.Exit(1)
 	}

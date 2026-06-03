@@ -102,7 +102,7 @@ func (m foodModel) Update(msg tea.Msg) (foodModel, tea.Cmd) {
 				OnConfirm: foodDeleteRequestedMsg{id: selected.ID, name: selected.Name},
 			}
 			return m, func() tea.Msg { return openModalMsg{modal: confirm} }
-		case "ctrl+o":
+		case "ctrl+q":
 			return m, func() tea.Msg { return openImportRequestedMsg{} }
 		case "esc":
 			return m, func() tea.Msg { return backToDashboardMsg{} }
@@ -180,7 +180,7 @@ func (m foodModel) Keybindings() []KeyHint {
 		{Key: "ctrl+a", Label: "add"},
 		{Key: "ctrl+e", Label: "edit"},
 		{Key: "ctrl+d", Label: "delete"},
-		{Key: "ctrl+o", Label: "import from open food facts"},
+		{Key: "ctrl+q", Label: "import from food data central"},
 		{Key: "↑/↓", Label: "move"},
 		{Key: "esc", Label: "back"},
 	}
