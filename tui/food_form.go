@@ -45,7 +45,7 @@ const (
 	foodMacroMax = 5
 )
 
-func newFoodForm(store foodWriter, original *domain.Food) foodFormModel {
+func newFoodForm(store foodWriter, original, seed *domain.Food) foodFormModel {
 	mk := func(placeholder string, validate textinput.ValidateFunc) textinput.Model {
 		ti := textinput.New()
 		ti.Placeholder = placeholder
@@ -72,12 +72,17 @@ func newFoodForm(store foodWriter, original *domain.Food) foodFormModel {
 	inputs[fCarbs].CharLimit = foodMacroMax
 	inputs[fFat].CharLimit = foodMacroMax
 
-	if original != nil {
-		inputs[fName].SetValue(original.Name)
-		inputs[fCalories].SetValue(original.Calories.ToString())
-		inputs[fProtein].SetValue(original.Protein.ToString())
-		inputs[fCarbs].SetValue(original.Carbs.ToString())
-		inputs[fFat].SetValue(original.Fat.ToString())
+	// original (edit) and seed (import) both prefill the fields; only original
+	// also makes the save an update. They are mutually exclusive.
+	if prefill := original; prefill != nil || seed != nil {
+		if prefill == nil {
+			prefill = seed
+		}
+		inputs[fName].SetValue(prefill.Name)
+		inputs[fCalories].SetValue(prefill.Calories.ToString())
+		inputs[fProtein].SetValue(prefill.Protein.ToString())
+		inputs[fCarbs].SetValue(prefill.Carbs.ToString())
+		inputs[fFat].SetValue(prefill.Fat.ToString())
 	}
 
 	return foodFormModel{inputs: inputs, original: original, store: store}

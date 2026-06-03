@@ -141,10 +141,7 @@ func (m importModel) Update(msg tea.Msg) (importModel, tea.Cmd) {
 				return m, nil
 			}
 			picked := m.results[m.cursor]
-			return m, tea.Batch(
-				func() tea.Msg { return importedFoodMsg{food: picked} },
-				func() tea.Msg { return backFromImportMsg{} },
-			)
+			return m, func() tea.Msg { return openFoodFormMsg{seed: &picked} }
 		case "up":
 			if len(m.results) == 0 {
 				return m, nil
@@ -190,6 +187,12 @@ func (m importModel) Update(msg tea.Msg) (importModel, tea.Cmd) {
 		}
 	}
 	return m, nil
+}
+
+func (m *importModel) reset() {
+	m.query = ""
+	m.status = statusUnknown
+	m.clearResults()
 }
 
 func (m *importModel) clearResults() {

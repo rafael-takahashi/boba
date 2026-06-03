@@ -95,7 +95,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.current = a.previous
 		return a, nil
 	case openFoodFormMsg:
-		form := newFoodForm(a.store, m.original)
+		form := newFoodForm(a.store, m.original, m.seed)
 		a.foodForm = &form
 		a.current = ViewFoodForm
 		return a, form.Init()
@@ -126,6 +126,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, nil
 	case openImportRequestedMsg:
 		a.previous = a.current
+		a.importView.reset()
 		a.current = ViewImport
 		return a, a.importView.Init()
 	case openModalMsg:
