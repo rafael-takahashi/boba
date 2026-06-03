@@ -2,6 +2,7 @@ package units
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -46,3 +47,5 @@ func ParseTenths(s string) (Tenths, error) {
 	}
 	return Tenths(w*10 + f), nil
 }
+
+func FromFloat(v float64) Tenths { return Tenths(math.Round(v * 10)) }

@@ -8,8 +8,12 @@ import "github.com/rafael-takahashi/boba/domain"
 type backToDashboardMsg struct{}
 type backFromImportMsg struct{}
 
+// openFoodFormMsg opens the food form. original drives an edit (prefilled,
+// saves via UpdateFood); seed drives an import (prefilled, saves via InsertFood).
+// Both nil is a blank add. They are mutually exclusive.
 type openFoodFormMsg struct {
 	original *domain.Food
+	seed     *domain.Food
 }
 
 type dismissFormMsg struct{}
@@ -29,10 +33,6 @@ type entryDeleteRequestedMsg struct {
 }
 
 type openImportRequestedMsg struct{}
-
-type importedFoodMsg struct {
-	food domain.Food
-}
 
 type openModalMsg struct {
 	modal Modal

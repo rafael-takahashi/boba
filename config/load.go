@@ -13,7 +13,7 @@ func path() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("home dir: %w", err)
 	}
-	return filepath.Join(home, ".config", "boba", "config.toml"), nil
+	return filepath.Join(home, ".config", "boba", "config.ini"), nil
 }
 
 func Load() (Config, error) {

@@ -24,19 +24,34 @@ func parse(r io.Reader) (Config, error) {
 			return Config{}, fmt.Errorf("bad line: %q", line)
 		}
 		key = strings.TrimSpace(key)
-		n, err := units.ParseTenths(strings.TrimSpace(val))
-		if err != nil {
-			return Config{}, fmt.Errorf("bad value for %s: %w", key, err)
-		}
+		val = strings.TrimSpace(val)
 		switch key {
 		case "calories":
+			n, err := units.ParseTenths(val)
+			if err != nil {
+				return Config{}, fmt.Errorf("bad value for %s: %w", key, err)
+			}
 			cfg.Calories = n
 		case "protein":
+			n, err := units.ParseTenths(val)
+			if err != nil {
+				return Config{}, fmt.Errorf("bad value for %s: %w", key, err)
+			}
 			cfg.Protein = n
 		case "carbs":
+			n, err := units.ParseTenths(val)
+			if err != nil {
+				return Config{}, fmt.Errorf("bad value for %s: %w", key, err)
+			}
 			cfg.Carbs = n
 		case "fat":
+			n, err := units.ParseTenths(val)
+			if err != nil {
+				return Config{}, fmt.Errorf("bad value for %s: %w", key, err)
+			}
 			cfg.Fat = n
+		case "fdc_api_key":
+			cfg.FdcApiKey = val
 		default:
 			return Config{}, fmt.Errorf("unknown key: %q", key)
 		}

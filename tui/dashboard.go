@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	lg "charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/rafael-takahashi/boba/config"
 	"github.com/rafael-takahashi/boba/domain"
 	"github.com/rafael-takahashi/boba/units"
@@ -113,7 +114,7 @@ func (m dashboardModel) Update(msg tea.Msg) (dashboardModel, tea.Cmd) {
 			selected := m.entries[m.cursor]
 			confirm := Confirm{
 				Prompt:    "Delete entry",
-				ItemName:  selected.Food.Name,
+				ItemName:  ansi.Truncate(selected.Food.Name, modalNameMax, "…"),
 				OnConfirm: entryDeleteRequestedMsg{id: selected.ID},
 			}
 			return m, func() tea.Msg { return openModalMsg{modal: confirm} }
@@ -274,13 +275,16 @@ func (m dashboardModel) renderEntries(visible []domain.Entry, start int) string 
 		pro := t.protein.ToStringWithUnit(units.Gram)
 		car := t.carbs.ToStringWithUnit(units.Gram)
 		fat := t.fat.ToStringWithUnit(units.Gram)
+		// Truncate only the name, reserving room for ", <grams>" so the amount
+		// stays visible no matter how long the food name is.
+		suffix := ", " + e.Grams.ToStringWithUnit(units.Gram)
+		food := ansi.Truncate(e.Food.Name, max(wFood-lg.Width(suffix), 1), "…") + suffix
 
 		if start+i == m.cursor {
 			row := lg.JoinHorizontal(lg.Top,
 				entrySelCursor.Render("│▸"),
 				entrySelCellStyle.Width(wTime).Render(timeStr),
-				entrySelNameStyle.Width(wFood).Render(
-					e.Food.Name+", "+e.Grams.ToStringWithUnit(units.Gram)),
+				entrySelNameStyle.Width(wFood).Render(food),
 				entrySelCellStyle.Align(lg.Right).Width(wKcal).Render(kcal),
 				entrySelCellStyle.Align(lg.Right).Width(wProtein).Render(pro),
 				entrySelCellStyle.Align(lg.Right).Width(wCarbs).Render(car),
@@ -292,8 +296,7 @@ func (m dashboardModel) renderEntries(visible []domain.Entry, start int) string 
 		row := lg.JoinHorizontal(lg.Top,
 			"  ",
 			entryRowMuteStyle.Width(wTime).Render(timeStr),
-			entryRowStyle.Width(wFood).Render(
-				e.Food.Name+", "+e.Grams.ToStringWithUnit(units.Gram)),
+			entryRowStyle.Width(wFood).Render(food),
 			entryRowStyle.Align(lg.Right).Width(wKcal).Render(kcal),
 			entryRowStyle.Align(lg.Right).Width(wProtein).Render(pro),
 			entryRowStyle.Align(lg.Right).Width(wCarbs).Render(car),

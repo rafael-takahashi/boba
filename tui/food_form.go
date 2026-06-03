@@ -40,12 +40,11 @@ const (
 )
 
 const (
-	foodNameMax  = 64
 	foodCalMax   = 5
 	foodMacroMax = 5
 )
 
-func newFoodForm(store foodWriter, original *domain.Food) foodFormModel {
+func newFoodForm(store foodWriter, original, seed *domain.Food) foodFormModel {
 	mk := func(placeholder string, validate textinput.ValidateFunc) textinput.Model {
 		ti := textinput.New()
 		ti.Placeholder = placeholder
@@ -66,18 +65,25 @@ func newFoodForm(store foodWriter, original *domain.Food) foodFormModel {
 	inputs[fProtein].SetWidth(6)
 	inputs[fCarbs].SetWidth(6)
 	inputs[fFat].SetWidth(6)
-	inputs[fName].CharLimit = foodNameMax
+	// No CharLimit on the name: users (and long FDC names) are never capped on
+	// input. Length is a display concern, handled with ellipsis at each render
+	// site, not a storage one.
 	inputs[fCalories].CharLimit = foodCalMax
 	inputs[fProtein].CharLimit = foodMacroMax
 	inputs[fCarbs].CharLimit = foodMacroMax
 	inputs[fFat].CharLimit = foodMacroMax
 
-	if original != nil {
-		inputs[fName].SetValue(original.Name)
-		inputs[fCalories].SetValue(original.Calories.ToString())
-		inputs[fProtein].SetValue(original.Protein.ToString())
-		inputs[fCarbs].SetValue(original.Carbs.ToString())
-		inputs[fFat].SetValue(original.Fat.ToString())
+	// original (edit) and seed (import) both prefill the fields; only original
+	// also makes the save an update. They are mutually exclusive.
+	if prefill := original; prefill != nil || seed != nil {
+		if prefill == nil {
+			prefill = seed
+		}
+		inputs[fName].SetValue(prefill.Name)
+		inputs[fCalories].SetValue(prefill.Calories.ToString())
+		inputs[fProtein].SetValue(prefill.Protein.ToString())
+		inputs[fCarbs].SetValue(prefill.Carbs.ToString())
+		inputs[fFat].SetValue(prefill.Fat.ToString())
 	}
 
 	return foodFormModel{inputs: inputs, original: original, store: store}
@@ -116,7 +122,7 @@ func (m foodFormModel) Update(msg tea.Msg) (foodFormModel, tea.Cmd) {
 			return m, cmd
 		case "esc":
 			return m, dismissFormCmd
-		case "ctrl+o":
+		case "ctrl+q":
 			return m, func() tea.Msg { return openImportRequestedMsg{} }
 		case "enter":
 			if m.isValid() {
@@ -218,7 +224,7 @@ func (m foodFormModel) Keybindings() []KeyHint {
 		{Key: "tab", Label: "next field"},
 		{Key: "shift-tab", Label: "prev field"},
 		{Key: "⏎", Label: "save"},
-		{Key: "ctrl-o", Label: "import from open food facts"},
+		{Key: "ctrl+q", Label: "import from food data central"},
 		{Key: "esc", Label: "cancel"},
 	}
 }

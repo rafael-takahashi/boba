@@ -6,6 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	lg "charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/rafael-takahashi/boba/units"
 )
 
@@ -87,7 +88,7 @@ func (m editGramsModal) View() string {
 	subtitle := lg.JoinHorizontal(lg.Top,
 		addSelLabel.Render("editing"),
 		addDot.Render("  ·  "),
-		addSelValName.Render(m.food),
+		addSelValName.Render(ansi.Truncate(m.food, modalNameMax, "…")),
 	)
 	grams := lg.JoinHorizontal(lg.Top,
 		addGramsLabel.Render("Enter grams "),

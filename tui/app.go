@@ -3,6 +3,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 	lg "charm.land/lipgloss/v2"
+	"github.com/rafael-takahashi/boba/api"
 	"github.com/rafael-takahashi/boba/config"
 	"github.com/rafael-takahashi/boba/db"
 )
@@ -13,7 +14,7 @@ const (
 	ViewDashboard ViewID = iota
 	ViewFoods
 	ViewFoodForm
-	ViewImportOFF
+	ViewImport
 )
 
 // Layout constants shared by app.View and the child-view content-size math.
@@ -39,11 +40,11 @@ const (
 
 type App struct {
 	current       ViewID
-	previous      ViewID // for esc-back from ImportOFF
+	previous      ViewID // for esc-back from Import
 	dashboard     dashboardModel
 	foods         foodModel
 	foodForm      *foodFormModel
-	importOFF     importOFFModel
+	importView    importModel
 	modal         Modal
 	width, height int
 	store         *db.Store
@@ -52,16 +53,16 @@ type App struct {
 	targets       config.Targets
 }
 
-func NewApp(store *db.Store, dbPath, version string, targets config.Targets) App {
+func NewApp(store *db.Store, dbPath, version string, targets config.Targets, source api.FoodSource) App {
 	return App{
-		current:   ViewDashboard,
-		dashboard: newDashboard(store, targets),
-		foods:     newFoodModel(store),
-		importOFF: newImportOFFModel(),
-		store:     store,
-		dbPath:    dbPath,
-		version:   version,
-		targets:   targets,
+		current:    ViewDashboard,
+		dashboard:  newDashboard(store, targets),
+		foods:      newFoodModel(store),
+		importView: newImportModel(source),
+		store:      store,
+		dbPath:     dbPath,
+		version:    version,
+		targets:    targets,
 	}
 }
 
@@ -74,7 +75,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.width, a.height = ws.Width, ws.Height
 		a.dashboard, _ = a.dashboard.Update(ws)
 		a.foods, _ = a.foods.Update(ws)
-		a.importOFF, _ = a.importOFF.Update(ws)
+		a.importView, _ = a.importView.Update(ws)
 
 		cs := contentSizeMsg{
 			width:  max(a.width-sideInsetW, 1),
@@ -82,7 +83,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		a.dashboard, _ = a.dashboard.Update(cs)
 		a.foods, _ = a.foods.Update(cs)
-		a.importOFF, _ = a.importOFF.Update(cs)
+		a.importView, _ = a.importView.Update(cs)
 		return a, nil
 	}
 
@@ -94,7 +95,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.current = a.previous
 		return a, nil
 	case openFoodFormMsg:
-		form := newFoodForm(a.store, m.original)
+		form := newFoodForm(a.store, m.original, m.seed)
 		a.foodForm = &form
 		a.current = ViewFoodForm
 		return a, form.Init()
@@ -125,8 +126,9 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, nil
 	case openImportRequestedMsg:
 		a.previous = a.current
-		a.current = ViewImportOFF
-		return a, a.importOFF.Init()
+		a.importView.reset()
+		a.current = ViewImport
+		return a, a.importView.Init()
 	case openModalMsg:
 		a.modal = m.modal
 		return a, a.modal.Init()
@@ -173,8 +175,8 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			f, cmd = a.foodForm.Update(msg)
 			a.foodForm = &f
 		}
-	case ViewImportOFF:
-		a.importOFF, cmd = a.importOFF.Update(msg)
+	case ViewImport:
+		a.importView, cmd = a.importView.Update(msg)
 	}
 	return a, cmd
 }
@@ -227,8 +229,8 @@ func (a App) activeView() string {
 		if a.foodForm != nil {
 			return a.foodForm.View()
 		}
-	case ViewImportOFF:
-		return a.importOFF.View()
+	case ViewImport:
+		return a.importView.View()
 	}
 	return ""
 }
@@ -243,8 +245,8 @@ func (a App) activeChrome() Chrome {
 		if a.foodForm != nil {
 			return a.foodForm.Chrome()
 		}
-	case ViewImportOFF:
-		return a.importOFF.Chrome()
+	case ViewImport:
+		return a.importView.Chrome()
 	}
 	return defaultChrome()
 }
@@ -259,8 +261,8 @@ func (a App) activeCursor() *tea.Cursor {
 		}
 	case ViewDashboard:
 		return a.dashboard.Cursor()
-	case ViewImportOFF:
-		return a.importOFF.Cursor()
+	case ViewImport:
+		return a.importView.Cursor()
 	}
 	return nil
 }
@@ -280,8 +282,8 @@ func (a App) activeKeybindings() []KeyHint {
 		if a.foodForm != nil {
 			return a.foodForm.Keybindings()
 		}
-	case ViewImportOFF:
-		return a.importOFF.Keybindings()
+	case ViewImport:
+		return a.importView.Keybindings()
 	}
 	return nil
 }
@@ -297,7 +299,7 @@ func (a App) helpTitle() string {
 			return "Edit food"
 		}
 		return "New food"
-	case ViewImportOFF:
+	case ViewImport:
 		return "Import"
 	}
 	return "Help"
