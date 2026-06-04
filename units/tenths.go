@@ -8,7 +8,7 @@ import (
 )
 
 // Tenths represents a fixed-point value stored as tenths of a unit.
-// Used for grams and kilocalories alike — see spec.md "Numeric storage convention".
+// Used for grams and kilocalories
 type Tenths int
 
 func (t Tenths) ToString() string {
