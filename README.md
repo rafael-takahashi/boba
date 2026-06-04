@@ -31,22 +31,16 @@ A lightweight terminal-based calorie and macro tracker. Log what you eat, keep a
 
 ## Installation
 
-Requires [Go](https://go.dev/dl/) 1.26 or newer.
+### Download a prebuilt binary (no Go required)
 
-### Build from Source
-
-```bash
-git clone https://github.com/rafael-takahashi/boba.git
-cd boba
-go build -o boba .
-```
-
-**Linux / macOS**
+Grab the archive for your OS/arch from the
+[latest release](https://github.com/rafael-takahashi/boba/releases/latest),
+extract it, and put the binary somewhere on your `$PATH`:
 
 ```bash
+tar -xzf boba_Darwin_arm64.tar.gz   # pick the archive that matches your machine
 mkdir -p ~/.local/bin
-cp boba ~/.local/bin/
-chmod +x ~/.local/bin/boba
+mv boba ~/.local/bin/
 boba
 ```
 
@@ -56,7 +50,13 @@ Ensure `~/.local/bin` is in your `$PATH`:
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
+> **macOS:** the first launch of a downloaded binary may be blocked by Gatekeeper.
+> Either right-click the binary → **Open**, or run
+> `xattr -d com.apple.quarantine ~/.local/bin/boba`.
+
 ### Via `go install`
+
+If you have [Go](https://go.dev/dl/) 1.26 or newer:
 
 ```bash
 go install github.com/rafael-takahashi/boba@latest
@@ -64,36 +64,13 @@ go install github.com/rafael-takahashi/boba@latest
 
 The binary lands in `$(go env GOPATH)/bin` — make sure that's on your `$PATH`.
 
----
+### Build from source
 
-## Usage
-
-Run `boba` to open the dashboard. Press `?` in any view for a context-specific key reference.
-
-### Dashboard
-
-| Key     | Action            |
-|---------|-------------------|
-| `a`     | Add an entry      |
-| `e`     | Edit entry        |
-| `d`     | Delete entry      |
-| `f`     | Open food database |
-| `↑` `↓` | Move selection    |
-| `←` `→` | Change day        |
-| `t`     | Return to today   |
-| `?`     | Help              |
-| `ctrl+c`| Quit              |
-
-### Foods
-
-| Key      | Action                          |
-|----------|---------------------------------|
-| `ctrl+a` | Add a food                      |
-| `ctrl+e` | Edit food                       |
-| `ctrl+d` | Delete food                     |
-| `ctrl+q` | Import from FoodData Central    |
-| `↑` `↓`  | Move selection                  |
-| `esc`    | Back to dashboard               |
+```bash
+git clone https://github.com/rafael-takahashi/boba.git
+cd boba
+go build -o boba .
+```
 
 ---
 
@@ -121,3 +98,5 @@ fdc_api_key =
 To import foods from FoodData Central, request a free API key at
 [fdc.nal.usda.gov/api-key-signup](https://fdc.nal.usda.gov/api-key-signup.html)
 and set `fdc_api_key` in your config.
+
+---
