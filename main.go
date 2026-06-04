@@ -12,8 +12,10 @@ import (
 	"github.com/rafael-takahashi/boba/tui"
 )
 
+// version is stamped at build time by GoReleaser via -ldflags -X main.version=...
+var version = "dev"
+
 func main() {
-	const version = "0.1.0"
 	home, _ := os.UserHomeDir()
 	dbPath := filepath.Join(home, ".local/share/boba/boba.db")
 	os.MkdirAll(filepath.Dir(dbPath), 0o755)
