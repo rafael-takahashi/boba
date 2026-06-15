@@ -1,6 +1,6 @@
 # Boba
 
-A lightweight terminal-based calorie and macro tracker. Log what you eat, keep a reusable food database, and watch your daily totals against your targets — all from your terminal.
+A lightweight terminal-based calorie and macro tracker. Log what you eat, keep a reusable food database, and watch your daily totals against your targets from your terminal.
 
 **Version:** 1.0.0
 
@@ -98,5 +98,3 @@ fdc_api_key =
 To import foods from FoodData Central, request a free API key at
 [fdc.nal.usda.gov/api-key-signup](https://fdc.nal.usda.gov/api-key-signup.html)
 and set `fdc_api_key` in your config.
-
----
